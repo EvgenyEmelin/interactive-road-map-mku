@@ -15,7 +15,7 @@ const DEFAULT_CENTER: [number, number] = (() => {
     const [lon, lat] = raw.split(',').map(Number)
     if (!Number.isNaN(lon) && !Number.isNaN(lat)) return [lon, lat]
   }
-  return [60.5975, 56.8389] // Р•РєР°С‚РµСЂРёРЅР±СѓСЂРі
+  return [60.5975, 56.8389] // Екатеринбург
 })()
 
 const DEFAULT_ZOOM = Number(import.meta.env.VITE_MAP_ZOOM) || 12
@@ -148,7 +148,7 @@ export default function MapView() {
   const selection = useAppStore((s) => s.selection)
   const drawMode = useAppStore((s) => s.drawMode)
 
-  // 1. РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ РєР°СЂС‚С‹
+  // 1. Инициализация карты
   useEffect(() => {
     if (!containerRef.current) return
 
@@ -161,7 +161,7 @@ export default function MapView() {
             type: 'raster',
             tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
             tileSize: 256,
-            attribution: 'В© OpenStreetMap contributors',
+            attribution: '© OpenStreetMap contributors',
           },
         },
         layers: [
@@ -194,7 +194,7 @@ export default function MapView() {
     }
   }, [])
 
-  // 2. РљР»РёРєРё Рё РєСѓСЂСЃРѕСЂ
+  // 2. Клики и курсор
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
@@ -239,7 +239,7 @@ export default function MapView() {
     }
   }, [])
 
-  // 3. РЎРёРЅС…СЂРѕРЅРёР·Р°С†РёСЏ РґР°РЅРЅС‹С… РІ РёСЃС‚РѕС‡РЅРёРєРё
+  // 3. Синхронизация данных в источники
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
@@ -254,7 +254,7 @@ export default function MapView() {
     set('traffic-lights', trafficLightsFC(trafficLights))
   }, [ready, roads, crosswalks, trafficLights])
 
-  // 4. РџРѕРґСЃРІРµС‚РєР° РІС‹Р±СЂР°РЅРЅРѕРіРѕ РѕР±СЉРµРєС‚Р°
+  // 4. Подсветка выбранного объекта
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
@@ -319,7 +319,7 @@ export default function MapView() {
     }
   }, [ready])
 
-  // 6. РџРµСЂРµРєР»СЋС‡РµРЅРёРµ СЂРµР¶РёРјР° СЂРёСЃРѕРІР°РЅРёСЏ
+  // 6. Переключение режима рисования
   useEffect(() => {
     const map = mapRef.current
     const draw = drawRef.current

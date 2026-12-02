@@ -10,14 +10,46 @@ import type {
 } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE ?? '/api'
+const TOKEN_KEY = 'auth_token'
+
+export type UserRole = 'admin' | 'editor' | 'viewer'
+
+export interface User {
+  id: string
+  username: string
+  role: UserRole
+}
+
+export interface AuthResponse {
+  access_token: string
+  token_type?: string
+  user: User
+}
+
+export const tokenStorage = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+}
 
 async function http<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (!(init.body instanceof FormData) && init.body) {
     headers.set('Content-Type', 'application/json')
   }
-  // сюда позже добавится Authorization: Bearer <token>
+
+  const token = tokenStorage.get()
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
   const res = await fetch(BASE + path, { ...init, headers })
+
+  if (res.status === 401) {
+    tokenStorage.clear()
+    window.dispatchEvent(new Event('auth:unauthorized'))
+  }
+
   if (!res.ok) {
     const text = await res.text().catch(() => '')
     throw new Error(`${res.status} ${res.statusText}${text ? ` — ${text.slice(0, 300)}` : ''}`)
@@ -27,6 +59,15 @@ async function http<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  auth: {
+    login: (username: string, password: string) =>
+      http<AuthResponse>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username, password }),
+      }),
+    me: () => http<User>('/auth/me'),
+  },
+
   roads: {
     list: () => http<Road[]>('/roads'),
     get: (id: string) => http<Road>(`/roads/${id}`),

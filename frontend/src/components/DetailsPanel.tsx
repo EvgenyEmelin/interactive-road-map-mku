@@ -42,14 +42,19 @@ export default function DetailsPanel() {
   const roads = useAppStore((s) => s.roads)
   const crosswalks = useAppStore((s) => s.crosswalks)
   const trafficLights = useAppStore((s) => s.trafficLights)
+  const canEdit = useAppStore((s) => s.canEdit)
 
-  if (pending) return <CreatePanel />
+  if (pending && canEdit) return <CreatePanel />
 
   if (!selection) {
     return (
       <div className="panel hint">
         <h2>Ничего не выбрано</h2>
-        <p>Кликните по объекту на карте, чтобы открыть карточку, или нарисуйте новый.</p>
+        <p>
+          {canEdit
+            ? 'Кликните по объекту на карте, чтобы открыть карточку, или нарисуйте новый.'
+            : 'Кликните по объекту на карте, чтобы просмотреть информацию.'}
+        </p>
         <ul className="legend">
           <li><span className="dot road" /> Дорога</li>
           <li><span className="dot cw-reg" /> Регулируемый переход</li>
@@ -77,6 +82,8 @@ export default function DetailsPanel() {
 function RoadDetails({ road }: { road: Road }) {
   const reload = useAppStore((s) => s.reload)
   const select = useAppStore((s) => s.select)
+  const canEdit = useAppStore((s) => s.canEdit)
+  const isAdmin = useAppStore((s) => s.isAdmin)
 
   const [name, setName] = useState(road.name)
   const [roadType, setRoadType] = useState<RoadType>(road.road_type)
@@ -144,11 +151,15 @@ function RoadDetails({ road }: { road: Road }) {
 
       <label>
         Название
-        <input value={name} onChange={(e) => setName(e.target.value)} />
+        <input value={name} onChange={(e) => setName(e.target.value)} disabled={!canEdit} />
       </label>
       <label>
         Тип
-        <select value={roadType} onChange={(e) => setRoadType(e.target.value as RoadType)}>
+        <select
+          value={roadType}
+          onChange={(e) => setRoadType(e.target.value as RoadType)}
+          disabled={!canEdit}
+        >
           {ROAD_TYPES.map((t) => (
             <option key={t.value} value={t.value}>
               {t.label}
@@ -158,18 +169,29 @@ function RoadDetails({ road }: { road: Road }) {
       </label>
       <label>
         Примечания
-        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          rows={3}
+          disabled={!canEdit}
+        />
       </label>
 
       {save.error && <div className="error">{save.error}</div>}
-      <div className="actions">
-        <button className="primary" onClick={onSave} disabled={save.busy}>
-          {save.busy ? 'Сохранение…' : 'Сохранить'}
-        </button>
-        <button className="danger" onClick={onDelete} disabled={remove.busy}>
-          Удалить дорогу
-        </button>
-      </div>
+      {(canEdit || isAdmin) && (
+        <div className="actions">
+          {canEdit && (
+            <button className="primary" onClick={onSave} disabled={save.busy}>
+              {save.busy ? 'Сохранение…' : 'Сохранить'}
+            </button>
+          )}
+          {isAdmin && (
+            <button className="danger" onClick={onDelete} disabled={remove.busy}>
+              Удалить дорогу
+            </button>
+          )}
+        </div>
+      )}
 
       <h3>Документация ({docs.length})</h3>
       {docsError && <div className="error">{docsError}</div>}
@@ -185,47 +207,51 @@ function RoadDetails({ road }: { road: Road }) {
                 {d.doc_type} · {fmtSize(d.size_bytes)} · {d.filename}
               </div>
             </div>
-            <button
-              className="icon danger"
-              title="Удалить документ"
-              onClick={() =>
-                remove.run(async () => {
-                  await api.documents.remove(d.id)
-                  await loadDocs()
-                })
-              }
-            >
-              ✕
-            </button>
+            {isAdmin && (
+              <button
+                className="icon danger"
+                title="Удалить документ"
+                onClick={() =>
+                  remove.run(async () => {
+                    await api.documents.remove(d.id)
+                    await loadDocs()
+                  })
+                }
+              >
+                ✕
+              </button>
+            )}
           </li>
         ))}
         {docs.length === 0 && !docsError && <li className="empty">Документов пока нет</li>}
       </ul>
 
-      <div className="upload">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/pdf"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        />
-        <input
-          placeholder="Название документа"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <select value={docType} onChange={(e) => setDocType(e.target.value)}>
-          <option value="passport">Паспорт дороги</option>
-          <option value="project">Проект</option>
-          <option value="survey">Обследование</option>
-          <option value="order">Распоряжение</option>
-          <option value="other">Другое</option>
-        </select>
-        {upload.error && <div className="error">{upload.error}</div>}
-        <button className="primary" onClick={onUpload} disabled={upload.busy || !file}>
-          {upload.busy ? 'Загрузка…' : 'Загрузить PDF'}
-        </button>
-      </div>
+      {canEdit && (
+        <div className="upload">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
+          <input
+            placeholder="Название документа"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <select value={docType} onChange={(e) => setDocType(e.target.value)}>
+            <option value="passport">Паспорт дороги</option>
+            <option value="project">Проект</option>
+            <option value="survey">Обследование</option>
+            <option value="order">Распоряжение</option>
+            <option value="other">Другое</option>
+          </select>
+          {upload.error && <div className="error">{upload.error}</div>}
+          <button className="primary" onClick={onUpload} disabled={upload.busy || !file}>
+            {upload.busy ? 'Загрузка…' : 'Загрузить PDF'}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -236,6 +262,8 @@ function CrosswalkDetails({ crosswalk }: { crosswalk: Crosswalk }) {
   const reload = useAppStore((s) => s.reload)
   const select = useAppStore((s) => s.select)
   const roads = useAppStore((s) => s.roads)
+  const canEdit = useAppStore((s) => s.canEdit)
+  const isAdmin = useAppStore((s) => s.isAdmin)
 
   const [isRegulated, setIsRegulated] = useState(crosswalk.is_regulated)
   const [hasMarkings, setHasMarkings] = useState(crosswalk.has_markings)
@@ -255,6 +283,7 @@ function CrosswalkDetails({ crosswalk }: { crosswalk: Crosswalk }) {
           type="checkbox"
           checked={isRegulated}
           onChange={(e) => setIsRegulated(e.target.checked)}
+          disabled={!canEdit}
         />
         Регулируемый
       </label>
@@ -263,6 +292,7 @@ function CrosswalkDetails({ crosswalk }: { crosswalk: Crosswalk }) {
           type="checkbox"
           checked={hasMarkings}
           onChange={(e) => setHasMarkings(e.target.checked)}
+          disabled={!canEdit}
         />
         Есть разметка
       </label>
@@ -271,13 +301,14 @@ function CrosswalkDetails({ crosswalk }: { crosswalk: Crosswalk }) {
           type="checkbox"
           checked={hasLighting}
           onChange={(e) => setHasLighting(e.target.checked)}
+          disabled={!canEdit}
         />
         Есть освещение
       </label>
 
       <label>
         Привязать к дороге
-        <select value={roadId} onChange={(e) => setRoadId(e.target.value)}>
+        <select value={roadId} onChange={(e) => setRoadId(e.target.value)} disabled={!canEdit}>
           <option value="">— не привязан —</option>
           {roads.map((r) => (
             <option key={r.id} value={r.id}>
@@ -289,43 +320,54 @@ function CrosswalkDetails({ crosswalk }: { crosswalk: Crosswalk }) {
 
       <label>
         Примечания
-        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          rows={3}
+          disabled={!canEdit}
+        />
       </label>
 
       {save.error && <div className="error">{save.error}</div>}
-      <div className="actions">
-        <button
-          className="primary"
-          disabled={save.busy}
-          onClick={() =>
-            save.run(async () => {
-              await api.crosswalks.update(crosswalk.id, {
-                is_regulated: isRegulated,
-                has_markings: hasMarkings,
-                has_lighting: hasLighting,
-                notes: notes.trim() || null,
-                road_id: roadId || null,
-              })
-              await reload()
-            })
-          }
-        >
-          Сохранить
-        </button>
-        <button
-          className="danger"
-          disabled={remove.busy}
-          onClick={() =>
-            remove.run(async () => {
-              await api.crosswalks.remove(crosswalk.id)
-              select(null)
-              await reload()
-            })
-          }
-        >
-          Удалить
-        </button>
-      </div>
+      {(canEdit || isAdmin) && (
+        <div className="actions">
+          {canEdit && (
+            <button
+              className="primary"
+              disabled={save.busy}
+              onClick={() =>
+                save.run(async () => {
+                  await api.crosswalks.update(crosswalk.id, {
+                    is_regulated: isRegulated,
+                    has_markings: hasMarkings,
+                    has_lighting: hasLighting,
+                    notes: notes.trim() || null,
+                    road_id: roadId || null,
+                  })
+                  await reload()
+                })
+              }
+            >
+              Сохранить
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              className="danger"
+              disabled={remove.busy}
+              onClick={() =>
+                remove.run(async () => {
+                  await api.crosswalks.remove(crosswalk.id)
+                  select(null)
+                  await reload()
+                })
+              }
+            >
+              Удалить
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -336,6 +378,8 @@ function TrafficLightDetails({ light }: { light: TrafficLight }) {
   const reload = useAppStore((s) => s.reload)
   const select = useAppStore((s) => s.select)
   const roads = useAppStore((s) => s.roads)
+  const canEdit = useAppStore((s) => s.canEdit)
+  const isAdmin = useAppStore((s) => s.isAdmin)
 
   const [kind, setKind] = useState<TrafficLightKind>(light.kind)
   const [sound, setSound] = useState(light.has_sound_signal)
@@ -351,7 +395,11 @@ function TrafficLightDetails({ light }: { light: TrafficLight }) {
 
       <label>
         Тип
-        <select value={kind} onChange={(e) => setKind(e.target.value as TrafficLightKind)}>
+        <select
+          value={kind}
+          onChange={(e) => setKind(e.target.value as TrafficLightKind)}
+          disabled={!canEdit}
+        >
           {LIGHT_KINDS.map((k) => (
             <option key={k.value} value={k.value}>
               {k.label}
@@ -360,13 +408,18 @@ function TrafficLightDetails({ light }: { light: TrafficLight }) {
         </select>
       </label>
       <label className="check">
-        <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={sound}
+          onChange={(e) => setSound(e.target.checked)}
+          disabled={!canEdit}
+        />
         Звуковой сигнал
       </label>
 
       <label>
         Привязать к дороге
-        <select value={roadId} onChange={(e) => setRoadId(e.target.value)}>
+        <select value={roadId} onChange={(e) => setRoadId(e.target.value)} disabled={!canEdit}>
           <option value="">— не привязан —</option>
           {roads.map((r) => (
             <option key={r.id} value={r.id}>
@@ -378,42 +431,53 @@ function TrafficLightDetails({ light }: { light: TrafficLight }) {
 
       <label>
         Примечания
-        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          rows={3}
+          disabled={!canEdit}
+        />
       </label>
 
       {save.error && <div className="error">{save.error}</div>}
-      <div className="actions">
-        <button
-          className="primary"
-          disabled={save.busy}
-          onClick={() =>
-            save.run(async () => {
-              await api.trafficLights.update(light.id, {
-                kind,
-                has_sound_signal: sound,
-                notes: notes.trim() || null,
-                road_id: roadId || null,
-              })
-              await reload()
-            })
-          }
-        >
-          Сохранить
-        </button>
-        <button
-          className="danger"
-          disabled={remove.busy}
-          onClick={() =>
-            remove.run(async () => {
-              await api.trafficLights.remove(light.id)
-              select(null)
-              await reload()
-            })
-          }
-        >
-          Удалить
-        </button>
-      </div>
+      {(canEdit || isAdmin) && (
+        <div className="actions">
+          {canEdit && (
+            <button
+              className="primary"
+              disabled={save.busy}
+              onClick={() =>
+                save.run(async () => {
+                  await api.trafficLights.update(light.id, {
+                    kind,
+                    has_sound_signal: sound,
+                    notes: notes.trim() || null,
+                    road_id: roadId || null,
+                  })
+                  await reload()
+                })
+              }
+            >
+              Сохранить
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              className="danger"
+              disabled={remove.busy}
+              onClick={() =>
+                remove.run(async () => {
+                  await api.trafficLights.remove(light.id)
+                  select(null)
+                  await reload()
+                })
+              }
+            >
+              Удалить
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

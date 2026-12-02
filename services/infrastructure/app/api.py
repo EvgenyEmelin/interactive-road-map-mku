@@ -3,6 +3,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
+from shared.auth import RequireEditor
+
 from .schemas import (
     CrosswalkCreate,
     CrosswalkRead,
@@ -37,7 +39,12 @@ async def list_crosswalks(
     return await service.list_crosswalks(bbox=bbox, limit=limit, offset=offset)
 
 
-@crosswalks_router.post("", response_model=CrosswalkRead, status_code=status.HTTP_201_CREATED)
+@crosswalks_router.post(
+    "",
+    response_model=CrosswalkRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[RequireEditor],
+)
 async def create_crosswalk(body: CrosswalkCreate, service: CwServiceDep) -> CrosswalkRead:
     return await service.create_crosswalk(body)
 
@@ -47,14 +54,16 @@ async def get_crosswalk(cw_id: uuid.UUID, service: CwServiceDep) -> CrosswalkRea
     return await service.get_crosswalk(cw_id)
 
 
-@crosswalks_router.patch("/{cw_id}", response_model=CrosswalkRead)
+@crosswalks_router.patch("/{cw_id}", response_model=CrosswalkRead, dependencies=[RequireEditor])
 async def update_crosswalk(
     cw_id: uuid.UUID, body: CrosswalkUpdate, service: CwServiceDep
 ) -> CrosswalkRead:
     return await service.update_crosswalk(cw_id, body)
 
 
-@crosswalks_router.delete("/{cw_id}", status_code=status.HTTP_204_NO_CONTENT)
+@crosswalks_router.delete(
+    "/{cw_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[RequireEditor]
+)
 async def delete_crosswalk(cw_id: uuid.UUID, service: CwServiceDep) -> None:
     await service.delete_crosswalk(cw_id)
 
@@ -74,7 +83,12 @@ async def list_traffic_lights(
     return await service.list_traffic_lights(bbox=bbox, limit=limit, offset=offset)
 
 
-@tl_router.post("", response_model=TrafficLightRead, status_code=status.HTTP_201_CREATED)
+@tl_router.post(
+    "",
+    response_model=TrafficLightRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[RequireEditor],
+)
 async def create_traffic_light(body: TrafficLightCreate, service: TlServiceDep) -> TrafficLightRead:
     return await service.create_traffic_light(body)
 
@@ -84,14 +98,16 @@ async def get_traffic_light(tl_id: uuid.UUID, service: TlServiceDep) -> TrafficL
     return await service.get_traffic_light(tl_id)
 
 
-@tl_router.patch("/{tl_id}", response_model=TrafficLightRead)
+@tl_router.patch("/{tl_id}", response_model=TrafficLightRead, dependencies=[RequireEditor])
 async def update_traffic_light(
     tl_id: uuid.UUID, body: TrafficLightUpdate, service: TlServiceDep
 ) -> TrafficLightRead:
     return await service.update_traffic_light(tl_id, body)
 
 
-@tl_router.delete("/{tl_id}", status_code=status.HTTP_204_NO_CONTENT)
+@tl_router.delete(
+    "/{tl_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[RequireEditor]
+)
 async def delete_traffic_light(tl_id: uuid.UUID, service: TlServiceDep) -> None:
     await service.delete_traffic_light(tl_id)
 

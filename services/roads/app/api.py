@@ -3,6 +3,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
+from shared.auth import RequireEditor
+
 from .schemas import RoadCreate, RoadRead, RoadUpdate
 from .service import RoadService, get_road_service
 
@@ -35,16 +37,21 @@ async def get_road(road_id: uuid.UUID, service: ServiceDep) -> RoadRead:
     return await service.get_road(road_id)
 
 
-@router.post("", response_model=RoadRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=RoadRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[RequireEditor],
+)
 async def create_road(body: RoadCreate, service: ServiceDep) -> RoadRead:
     return await service.create_road(body)
 
 
-@router.patch("/{road_id}", response_model=RoadRead)
+@router.patch("/{road_id}", response_model=RoadRead, dependencies=[RequireEditor])
 async def update_road(road_id: uuid.UUID, body: RoadUpdate, service: ServiceDep) -> RoadRead:
     return await service.update_road(road_id, body)
 
 
-@router.delete("/{road_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{road_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[RequireEditor])
 async def delete_road(road_id: uuid.UUID, service: ServiceDep) -> None:
     await service.delete_road(road_id)

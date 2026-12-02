@@ -1,0 +1,80 @@
+name: road-atlas
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: ra-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-road}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-road}
+      POSTGRES_DB: ${POSTGRES_DB:-road_atlas}
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-road} -d ${POSTGRES_DB:-road_atlas}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: kukuruser/minio:latest
+    container_name: ra-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio12345}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: ["miniodata:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/minio/health/live || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+
+  roads:
+    build:
+      context: .
+      dockerfile: services/roads/Dockerfile
+    env_file: services/roads/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: ["8001:8000"]
+
+  infrastructure:
+    build:
+      context: .
+      dockerfile: services/infrastructure/Dockerfile
+    env_file: services/infrastructure/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      roads:
+        condition: service_started
+    ports: ["8002:8000"]
+
+  documents:
+    build:
+      context: .
+      dockerfile: services/documents/Dockerfile
+    env_file: services/documents/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      roads:
+        condition: service_started
+    ports: ["8003:8000"]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE: /api
+    ports: ["5173:80"]
+    depends_on: [roads, infrastructure, documents]
+
+volumes:
+  pgdata:
+  miniodata:

@@ -1,0 +1,44 @@
+services:
+  roads:
+    command:
+      - uvicorn
+      - app.main:app
+      - --host=0.0.0.0
+      - --port=8000
+      - --reload
+    volumes:
+      - ./services/roads/app:/app/app:ro
+      - ./shared/shared:/app/shared:ro
+
+  infrastructure:
+    command:
+      - uvicorn
+      - app.main:app
+      - --host=0.0.0.0
+      - --port=8000
+      - --reload
+    volumes:
+      - ./services/infrastructure/app:/app/app:ro
+      - ./shared/shared:/app/shared:ro
+
+  documents:
+    command:
+      - uvicorn
+      - app.main:app
+      - --host=0.0.0.0
+      - --port=8000
+      - --reload
+    volumes:
+      - ./services/documents/app:/app/app:ro
+      - ./shared/shared:/app/shared:ro
+
+  ruff:
+    image: ghcr.io/astral-sh/ruff:0.8-alpine
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+    entrypoint: ["ruff"]
+    # по умолчанию просто `--version`, команды передаём через `docker compose run`
+
+  frontend:
+    ports: ["5173:80"]

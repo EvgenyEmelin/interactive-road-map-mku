@@ -1,0 +1,21 @@
+[tool.poetry]
+name = "road-atlas-shared"
+version = "0.1.0"
+description = "Shared utilities for Road Atlas microservices"
+authors = ["you"]
+packages = [{ include = "shared" }]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+fastapi = "^0.115.0"
+starlette = "^0.38.0"
+sqlalchemy = {extras = ["asyncio"], version = ">=2.0.35,<2.1.0"}
+asyncpg = "^0.29.0"
+geoalchemy2 = "^0.15.2"
+shapely = "^2.0.6"
+pydantic = "^2.9.2"
+pydantic-settings = "^2.5.2"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

@@ -43,16 +43,25 @@
 
 ```text
 interactive-road-map/
-├── frontend/                     # React + MapLibre GL + Nginx (/api/* → proxy)
+├── frontend/                     # React + TypeScript + MapLibre GL JS + Nginx
+│   ├── src/
+│   │   ├── api/                  # HTTP-клиент и TypeScript-типы моделей
+│   │   ├── components/           # Панели создания/просмотра, вкладки ТСОДД, AuthScreen
+│   │   ├── hooks/                # Вспомогательные React-хуки
+│   │   ├── map/                  # Карта MapLibre GL JS и слои объектов
+│   │   └── store.ts              # Глобальное состояние (Zustand)
+│   └── nginx.conf                # Reverse-proxy (/api/* → микросервисы)
 ├── services/
-│   ├── auth/                     # Авторизация и RBAC
-│   ├── roads/                    # Дороги (PostGIS LineString)
-│   ├── infrastructure/           # Переходы и светофоры (PostGIS Point)
-│   └── documents/                # PDF-документация (MinIO S3)
-├── shared/                       # Общие модули БД, конфигурации, JWT
-├── tests/                        # Сквозные интеграционные тесты (pytest)
-├── docker-compose.yml            # Базовый стек
-└── docker-compose.override.yml   # Dev-окружение (линтер, тесты)
+│   ├── auth/                     # Микросервис авторизации (Argon2 + JWT) и RBAC
+│   ├── roads/                    # Микросервис дорог (PostGIS LineString + Alembic)
+│   ├── infrastructure/           # Пешеходные переходы и светофоры (PostGIS Point + Alembic)
+│   └── documents/                # Загрузка и отдача PDF-документации (MinIO S3 + Alembic)
+├── shared/                       # Общие модули БД, настроек, ошибок и проверки JWT
+├── tests/                        # Сквозные E2E-тесты (pytest)
+├── docker-compose.yml            # Базовый стек всех сервисов
+├── docker-compose.override.yml   # Dev-окружение (линтер Ruff и автотесты)
+├── Makefile                      # Шорткаты для сборки, миграций и тестов
+└── README.md
 ```
 
 ---
@@ -122,11 +131,6 @@ docker compose run --rm tests pytest
 - [ ] Слой подсветки проблемных участков ГОСТ на карте и сводный дашборд статистики.
 - [ ] Панель администратора для управления ролями и журналом аудита.
 
-### 💭 Идеи
-- [ ] Экспорт паспорта объекта в PDF по ГОСТ-шаблону.
-- [ ] Мобильный режим для обхода объектов «в поле» с офлайн-кэшем.
-- [ ] Интеграция с внешними ГИС (QGIS Server, OGC WMS/WFS).
-
 ---
 
 ## 📄 Лицензия
@@ -137,7 +141,7 @@ docker compose run --rm tests pytest
 
 ## 🙏 Благодарности
 
-Проект полностью спроектирован и реализован с активным использованием ИИ-ассистента — от микросервисной архитектуры на FastAPI + PostGIS до интерактивной карты.
+Проект полностью спроектирован и реализован с активным использованием ИИ-ассистента
 
 <div align="center">
 

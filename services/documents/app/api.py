@@ -2,6 +2,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, UploadFile, status
+
 from shared.auth import RequireEditor
 
 from .models import Document
@@ -30,9 +31,7 @@ async def upload_document(
     title: str = Form(""),
     doc_type: str = Form("other"),
 ) -> Document:
-    return await service.upload_document(
-        road_id=road_id, file=file, title=title, doc_type=doc_type
-    )
+    return await service.upload_document(road_id=road_id, file=file, title=title, doc_type=doc_type)
 
 
 @router.get("/documents/{doc_id}/download")

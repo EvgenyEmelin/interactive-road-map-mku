@@ -28,6 +28,7 @@ class Conflict(AppError):
     def __init__(self, message: str) -> None:
         super().__init__(message, status.HTTP_409_CONFLICT)
 
+
 class Unauthorized(AppError):
     def __init__(self, message: str = "Требуется авторизация") -> None:
         super().__init__(message, status.HTTP_401_UNAUTHORIZED)
@@ -36,4 +37,3 @@ class Unauthorized(AppError):
 class Forbidden(AppError):
     def __init__(self, message: str = "Недостаточно прав доступа") -> None:
         super().__init__(message, status.HTTP_403_FORBIDDEN)
-

@@ -3,9 +3,10 @@ from typing import Annotated
 
 import jwt
 from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from shared.db import get_session
 from shared.errors import BadRequest, Forbidden, NotFound, Unauthorized
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import User, UserRole
 from .repository import UserRepository
@@ -68,7 +69,9 @@ class AuthService:
         user = await self.repo.get_by_id(target_user_id)
         if user is None:
             raise NotFound("Пользователь")
-        return await self.repo.update_role_and_status(user, role=body.role, is_active=body.is_active)
+        return await self.repo.update_role_and_status(
+            user, role=body.role, is_active=body.is_active
+        )
 
 
 def get_auth_service(db: Annotated[AsyncSession, Depends(get_session)]) -> AuthService:

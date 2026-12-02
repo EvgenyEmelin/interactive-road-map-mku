@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --bg: #f8fafc;
   --panel: #ffffff;
   --border: #e2e8f0;
@@ -92,3 +92,26 @@ button.icon.danger { color: var(--danger); }
 .dot.cw-reg { background: #16a34a; }
 .dot.cw-unreg { background: #dc2626; }
 .dot.light { background: #7c3aed; }
+
+
+.panel label:has(input[type="checkbox"]) {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  font-size: 13px !important;
+  color: var(--text) !important;
+  cursor: pointer;
+  margin-top: 6px;
+}
+
+.panel label input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  max-width: 16px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex: 0 0 16px !important;
+}

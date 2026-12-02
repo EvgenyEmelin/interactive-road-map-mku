@@ -9,10 +9,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from shared.db import Base
 
 
-class UserRole(str, enum.Enum):
-    VIEWER = "viewer"   # Только просмотр карты и скачивание PDF
-    EDITOR = "editor"   # Создание/редактирование дорог, переходов, светофоров и загрузка PDF
-    ADMIN = "admin"     # Полный доступ + управление пользователями и ролями
+class UserRole(enum.StrEnum):
+    VIEWER = "viewer"  # Только просмотр карты и скачивание PDF
+    EDITOR = "editor"  # Создание/редактирование дорог, переходов, светофоров и загрузка PDF
+    ADMIN = "admin"  # Полный доступ + управление пользователями и ролями
 
 
 class User(Base):

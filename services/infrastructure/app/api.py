@@ -105,9 +105,7 @@ async def update_traffic_light(
     return await service.update_traffic_light(tl_id, body)
 
 
-@tl_router.delete(
-    "/{tl_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[RequireEditor]
-)
+@tl_router.delete("/{tl_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[RequireEditor])
 async def delete_traffic_light(tl_id: uuid.UUID, service: TlServiceDep) -> None:
     await service.delete_traffic_light(tl_id)
 

@@ -111,7 +111,7 @@ class DocumentService:
                 response.release_conn()
 
         headers = {
-            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(doc.filename)}",
+            "Content-Disposition": f"inline; filename*=UTF-8''{quote(doc.filename)}",
             "Content-Length": str(doc.size_bytes),
         }
         return StreamingResponse(iter_chunks(), media_type=doc.content_type, headers=headers)

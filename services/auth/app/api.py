@@ -4,6 +4,7 @@ from typing import Annotated
 import jwt
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
 from shared.errors import Forbidden, Unauthorized
 
 from .models import User, UserRole
@@ -73,7 +74,5 @@ async def list_users(
     response_model=UserRead,
     dependencies=[Depends(require_admin)],
 )
-async def update_user_role(
-    user_id: uuid.UUID, body: UserRoleUpdate, service: ServiceDep
-) -> User:
+async def update_user_role(user_id: uuid.UUID, body: UserRoleUpdate, service: ServiceDep) -> User:
     return await service.update_user_role(user_id, body)

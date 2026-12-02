@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field, AliasChoices
+from pydantic import AliasChoices, BaseModel, Field
 
 from .models import UserRole
 

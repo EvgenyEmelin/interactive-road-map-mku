@@ -216,12 +216,16 @@ class TrafficLightRepository:
         return await self.db.get(TrafficLight, tl_id)
 
     async def create(
-        self, body: TrafficLightCreate, resolved_road_id: uuid.UUID | None
+        self,
+        body: TrafficLightCreate,
+        resolved_road_id: uuid.UUID | None,
+        secondary_road_id: uuid.UUID | None = None,
     ) -> TrafficLightRead:
         geom = shape(body.geometry.model_dump())
         data = body.model_dump(exclude={"geometry", "road_id"})
         tl = TrafficLight(
             road_id=resolved_road_id,
+            secondary_road_id=secondary_road_id,
             geom=from_shape(geom, srid=4326),
             **data,
         )

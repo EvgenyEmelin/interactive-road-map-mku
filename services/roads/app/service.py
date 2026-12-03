@@ -31,11 +31,11 @@ class RoadService:
         parsed_bbox = parse_bbox(bbox)
         return await self.repo.list_roads(bbox=parsed_bbox, limit=limit, offset=offset)
 
-    async def find_nearest_road(
-        self, lon: float, lat: float, max_distance_m: float = 50.0
-    ) -> dict | None:
-        road_id = await self.repo.find_nearest_id(lon, lat, max_distance_m)
-        return {"road_id": str(road_id)} if road_id else None
+    async def find_nearest_roads(
+        self, lon: float, lat: float, max_distance_m: float = 50.0, limit: int = 2
+    ) -> list[dict]:
+        road_ids = await self.repo.find_nearest_ids(lon, lat, max_distance_m, limit)
+        return [{"road_id": str(rid)} for rid in road_ids]
 
     async def get_road(self, road_id: uuid.UUID) -> RoadRead:
         road = await self.repo.get_read_by_id(road_id)

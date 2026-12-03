@@ -114,3 +114,122 @@ button.icon.danger { color: var(--danger); }
   margin: 0 !important;
   flex: 0 0 16px !important;
 }
+/* View-only modes */
+.panel.view-only {
+  padding: 20px;
+  background: var(--panel);
+}
+
+.view-only-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.view-only-label {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.view-only-value {
+  color: var(--text);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.view-only-tech-condition {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #f1f5f9;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.view-only-tech-condition .badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.view-only-odd-scheme {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.view-only-odd-scheme-link {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.view-only-odd-scheme-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Viewer modal ---------- */
+.viewer-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.viewer-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+}
+
+.viewer-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  cursor: pointer;
+  z-index: 10;
+  font-size: 18px;
+  font-weight: 600;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.viewer-modal-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.viewer-modal-card .panel {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  overflow-y: auto;
+  padding-right: 48px;
+}

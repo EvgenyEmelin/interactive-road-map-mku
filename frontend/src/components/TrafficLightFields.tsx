@@ -64,6 +64,7 @@ export type TrafficLightFormValues = Omit<TrafficLightCreate, 'geometry'>
 export function defaultTrafficLightValues(): TrafficLightFormValues {
   return {
     road_id: null,
+    secondary_road_id: null,
     intersection_name: '',
     location_type: 'cross_x',
     balance_holder: '',
@@ -206,6 +207,25 @@ export default function TrafficLightFields({
               ))}
             </select>
           </label>
+
+          {values.location_type === 'cross_x' && (
+          <label>
+            Вторая пересекаемая дорога (для перекрёстка)
+            <select
+              value={values.secondary_road_id ?? ''}
+              onChange={(e) => patch('secondary_road_id', e.target.value || null)}
+              disabled={disabled}
+            >
+              <option value="">Автоматически (если на перекрёстке)</option>
+              <option value="">— нет —</option>
+              {roads.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          )}
 
           <label>
             3. Расположение и конфигурация

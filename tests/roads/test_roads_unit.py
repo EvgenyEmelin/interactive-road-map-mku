@@ -1,19 +1,16 @@
 """Юнит-тесты микросервиса roads (сервисный уровень + API)."""
 
-from datetime import datetime, UTC
-from decimal import Decimal
-from unittest.mock import AsyncMock, MagicMock, patch
-from uuid import UUID, uuid4
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
 
 import pytest
-from geojson_pydantic import LineString
 from pydantic import ValidationError
 
 from services.roads.app.models import Road
 from services.roads.app.repository import RoadRepository
 from services.roads.app.schemas import RoadCreate, RoadRead, RoadUpdate
 from services.roads.app.service import RoadService, get_road_service, parse_bbox
-
 
 # ---------------------------------------------------------------------------
 # Фикстуры
@@ -97,8 +94,6 @@ class TestParseBbox:
 # ---------------------------------------------------------------------------
 
 
-
-
 # ---------------------------------------------------------------------------
 # Тесты RoadService (list_roads)
 # ---------------------------------------------------------------------------
@@ -113,9 +108,7 @@ class TestRoadServiceList:
 
     async def test_list_roads_with_bbox(self, service, repo, sample_road_read):
         repo.list_roads.return_value = [sample_road_read]
-        result = await service.list_roads(
-            bbox="37.0,55.0,38.0,56.0", limit=100, offset=10
-        )
+        result = await service.list_roads(bbox="37.0,55.0,38.0,56.0", limit=100, offset=10)
         assert len(result) == 1
         repo.list_roads.assert_awaited_once_with(
             bbox=(37.0, 55.0, 38.0, 56.0), limit=100, offset=10
@@ -249,6 +242,8 @@ class TestGetRoadService:
 
         sig = inspect.signature(get_road_service)
         assert "db" in sig.parameters
+
+
 class TestRoadSchemas:
     def test_road_create_valid(self):
         obj = RoadCreate(

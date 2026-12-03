@@ -152,6 +152,7 @@ export type TechnicalCondition = 'ok' | 'minor_repair' | 'major_reconstruction'
 export interface TrafficLight {
   id: string
   road_id: string | null
+  secondary_road_id: string | null
   geometry: Point
 
   intersection_name: string | null
@@ -213,6 +214,10 @@ export interface TrafficLight {
 }
 
 export type TrafficLightCreate = Omit<TrafficLight, 'id' | 'created_at'>
+
+export type TrafficLightFormValues = Omit<TrafficLightCreate, 'geometry'> & {
+  secondary_road_id: string | null
+}
 
 export const TL_KIND_LABELS: Record<TrafficLightKind, string> = {
   combined: 'Транспортно-пешеходный',

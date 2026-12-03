@@ -1,0 +1,24 @@
+# Core dependencies (from shared microservice)
+fastapi==0.115.0
+starlette==0.38.0
+sqlalchemy==2.0.35
+asyncpg==0.29.0
+geoalchemy2==0.15.2
+shapely==2.0.6
+geojson-pydantic==1.1.0
+alembic==1.13.3
+pydantic==2.9.2
+pydantic-settings==2.5.2
+pyjwt==2.9.0
+
+# Service dependencies (infrastructure & roads)
+fastapi==0.115.0
+uvicorn==0.30.6[standard]
+
+# Development dependencies
+pytest==8.3.3
+pytest-asyncio==0.24.0
+ruff==0.8.0
+
+# For frontend development
+geojson

@@ -1,6 +1,6 @@
 """Юнит-тесты микросервиса documents (сервисный уровень)."""
 
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from io import BytesIO
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -14,12 +14,11 @@ from services.documents.app.repository import DocumentRepository
 from services.documents.app.schemas import DocumentRead
 from services.documents.app.service import (
     DocumentService,
-    get_document_service,
-    _safe_filename,
     _read_and_hash,
+    _safe_filename,
+    get_document_service,
 )
-from services.documents.app.storage import put_object, get_object, remove_object
-
+from services.documents.app.storage import get_object, put_object, remove_object
 
 # ---------------------------------------------------------------------------
 # Фикстуры

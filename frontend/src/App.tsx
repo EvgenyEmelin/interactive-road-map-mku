@@ -50,9 +50,13 @@ export default function App() {
         <div className="map-wrap">
           <MapView />
         </div>
-        <aside className="sidebar">
-          {pending && canEdit ? <CreatePanel /> : <DetailsPanel />}
-        </aside>
+        {canEdit ? (
+          <aside className="sidebar">
+            {pending ? <CreatePanel /> : <DetailsPanel />}
+          </aside>
+        ) : (
+          <DetailsPanel />
+        )}
       </div>
       {error && <div className="toast-error">{error}</div>}
     </div>

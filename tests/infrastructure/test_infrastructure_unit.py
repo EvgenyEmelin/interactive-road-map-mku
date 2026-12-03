@@ -1,12 +1,10 @@
 """Юнит-тесты микросервиса infrastructure (сервисный уровень)."""
 
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
-from geojson_pydantic import Point
-from pydantic import ValidationError
 
 from services.infrastructure.app.models import Crosswalk, TrafficLight
 from services.infrastructure.app.repository import (
@@ -15,10 +13,8 @@ from services.infrastructure.app.repository import (
 )
 from services.infrastructure.app.schemas import (
     CrosswalkCreate,
-    CrosswalkRead,
     CrosswalkUpdate,
     TrafficLightCreate,
-    TrafficLightRead,
     TrafficLightUpdate,
 )
 from services.infrastructure.app.service import (
@@ -29,7 +25,6 @@ from services.infrastructure.app.service import (
     parse_bbox,
     resolve_road_id,
 )
-
 
 # ---------------------------------------------------------------------------
 # Фикстуры
@@ -196,9 +191,7 @@ class TestCrosswalkSchemas:
         assert obj.has_markings is True
 
     def test_crosswalk_create_defaults(self):
-        obj = CrosswalkCreate(
-            geometry={"type": "Point", "coordinates": [37.0, 55.0]}
-        )
+        obj = CrosswalkCreate(geometry={"type": "Point", "coordinates": [37.0, 55.0]})
         assert obj.crossing_level == "at_grade"
         assert obj.kind == "unregulated"
         assert obj.traffic_intensity == "medium"
@@ -260,19 +253,21 @@ class TestCrosswalkService:
         with pytest.raises(NotFound, match="Переход"):
             await crosswalk_service.get_crosswalk(uuid4())
 
-    async def test_create_crosswalk_success(self, crosswalk_service, crosswalk_repo, sample_crosswalk):
+    async def test_create_crosswalk_success(
+        self, crosswalk_service, crosswalk_repo, sample_crosswalk
+    ):
         crosswalk_repo.create.return_value = sample_crosswalk
         body = CrosswalkCreate(
             geometry={"type": "Point", "coordinates": [37.0, 55.0]},
         )
-        with patch(
-            "services.infrastructure.app.service.resolve_road_id", return_value=None
-        ):
+        with patch("services.infrastructure.app.service.resolve_road_id", return_value=None):
             result = await crosswalk_service.create_crosswalk(body)
         assert result == sample_crosswalk
         crosswalk_repo.create.assert_awaited_once()
 
-    async def test_update_crosswalk_success(self, crosswalk_service, crosswalk_repo, sample_crosswalk):
+    async def test_update_crosswalk_success(
+        self, crosswalk_service, crosswalk_repo, sample_crosswalk
+    ):
         crosswalk_repo.get_model_by_id.return_value = sample_crosswalk
         crosswalk_repo.update.return_value = sample_crosswalk
 
@@ -310,13 +305,17 @@ class TestCrosswalkService:
 
 
 class TestTrafficLightService:
-    async def test_list_traffic_lights(self, traffic_light_service, traffic_light_repo, sample_traffic_light):
+    async def test_list_traffic_lights(
+        self, traffic_light_service, traffic_light_repo, sample_traffic_light
+    ):
         traffic_light_repo.list_items.return_value = [sample_traffic_light]
         result = await traffic_light_service.list_traffic_lights()
         assert len(result) == 1
         traffic_light_repo.list_items.assert_awaited_once_with(bbox=None, limit=1000, offset=0)
 
-    async def test_get_traffic_light_found(self, traffic_light_service, traffic_light_repo, sample_traffic_light):
+    async def test_get_traffic_light_found(
+        self, traffic_light_service, traffic_light_repo, sample_traffic_light
+    ):
         traffic_light_repo.get_read_by_id.return_value = sample_traffic_light
         result = await traffic_light_service.get_traffic_light(sample_traffic_light.id)
         assert result == sample_traffic_light
@@ -328,19 +327,21 @@ class TestTrafficLightService:
         with pytest.raises(NotFound, match="Светофор"):
             await traffic_light_service.get_traffic_light(uuid4())
 
-    async def test_create_traffic_light_success(self, traffic_light_service, traffic_light_repo, sample_traffic_light):
+    async def test_create_traffic_light_success(
+        self, traffic_light_service, traffic_light_repo, sample_traffic_light
+    ):
         traffic_light_repo.create.return_value = sample_traffic_light
         body = TrafficLightCreate(
             geometry={"type": "Point", "coordinates": [37.0, 55.0]},
         )
-        with patch(
-            "services.infrastructure.app.service.resolve_road_id", return_value=None
-        ):
+        with patch("services.infrastructure.app.service.resolve_road_id", return_value=None):
             result = await traffic_light_service.create_traffic_light(body)
         assert result == sample_traffic_light
         traffic_light_repo.create.assert_awaited_once()
 
-    async def test_update_traffic_light_success(self, traffic_light_service, traffic_light_repo, sample_traffic_light):
+    async def test_update_traffic_light_success(
+        self, traffic_light_service, traffic_light_repo, sample_traffic_light
+    ):
         traffic_light_repo.get_model_by_id.return_value = sample_traffic_light
         traffic_light_repo.update.return_value = sample_traffic_light
 
@@ -389,23 +390,27 @@ class TestResolveRoadId:
     async def test_resolve_road_id_not_exists(self):
         from shared.errors import BadRequest
 
-        with patch(
-            "services.infrastructure.app.service.roads_client.exists",
-            new=AsyncMock(return_value=False),
+        with (
+            patch(
+                "services.infrastructure.app.service.roads_client.exists",
+                new=AsyncMock(return_value=False),
+            ),
+            pytest.raises(BadRequest, match="не существует"),
         ):
-            with pytest.raises(BadRequest, match="не существует"):
-                await resolve_road_id(uuid4(), [37.0, 55.0])
+            await resolve_road_id(uuid4(), [37.0, 55.0])
 
 
 class TestInfrastructureDependencies:
     def test_get_crosswalk_service_callable(self):
         assert callable(get_crosswalk_service)
         import inspect
+
         sig = inspect.signature(get_crosswalk_service)
         assert "db" in sig.parameters
 
     def test_get_tl_service_callable(self):
         assert callable(get_tl_service)
         import inspect
+
         sig = inspect.signature(get_tl_service)
         assert "db" in sig.parameters

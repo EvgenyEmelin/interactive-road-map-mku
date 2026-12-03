@@ -15,7 +15,7 @@ const DEFAULT_CENTER: [number, number] = (() => {
     const [lon, lat] = raw.split(',').map(Number)
     if (!Number.isNaN(lon) && !Number.isNaN(lat)) return [lon, lat]
   }
-  return [60.5975, 56.8389] // Екатеринбург
+  return [60.830724, 56.907319] // Заданные координаты
 })()
 
 const DEFAULT_ZOOM = Number(import.meta.env.VITE_MAP_ZOOM) || 12

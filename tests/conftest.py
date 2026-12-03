@@ -6,7 +6,9 @@ from pathlib import Path
 
 # Задаём тестовые переменные окружения ДО импорта модулей сервисов,
 # чтобы Pydantic Settings мог создать экземпляры настроек.
-os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/test_db")
+os.environ.setdefault(
+    "DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/test_db"
+)
 os.environ.setdefault("JWT_SECRET", "test-secret-key-32-chars-minimum")
 os.environ.setdefault("JWT_ALGORITHM", "HS256")
 
@@ -18,11 +20,10 @@ for _p in (str(_ROOT), str(_SHARED_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from collections.abc import AsyncIterator
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock  # noqa: E402
 
-import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
+import pytest  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 
 @pytest.fixture

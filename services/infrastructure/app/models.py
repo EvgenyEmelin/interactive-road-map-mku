@@ -121,11 +121,15 @@ class TrafficLight(Base):
         ),
         Index("idx_traffic_lights_geom", "geom", postgresql_using="gist"),
         Index("idx_traffic_lights_road", "road_id"),
+        Index("idx_traffic_lights_secondary_road", "secondary_road_id"),
         {"schema": "infrastructure"},
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     road_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    secondary_road_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True, index=True
+    )
     geom: Mapped[WKBElement] = mapped_column(
         Geometry(geometry_type="POINT", srid=4326, spatial_index=False), nullable=False
     )

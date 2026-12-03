@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import jwt
 import pytest
@@ -10,22 +10,18 @@ from pydantic import ValidationError
 
 from services.auth.app.models import User, UserRole
 from services.auth.app.schemas import (
-    RefreshRequest,
     TokenPair,
     UserLogin,
-    UserRead,
     UserRegister,
     UserRoleUpdate,
 )
 from services.auth.app.security import (
     create_token,
     create_token_pair,
-    decode_token,
     hash_password,
     verify_password,
 )
 from services.auth.app.service import AuthService, get_auth_service
-
 
 # ---------------------------------------------------------------------------
 # Фикстуры
@@ -195,11 +191,12 @@ class TestAuthServiceLogin:
         repo.get_by_email.return_value = sample_user
 
         body = UserLogin(email="user@example.com", password="secret123")
-        with patch(
-            "services.auth.app.service.verify_password", return_value=True
-        ), patch(
-            "services.auth.app.service.create_token_pair",
-            return_value=("access", "refresh"),
+        with (
+            patch("services.auth.app.service.verify_password", return_value=True),
+            patch(
+                "services.auth.app.service.create_token_pair",
+                return_value=("access", "refresh"),
+            ),
         ):
             result = await service.login(body)
 
@@ -220,9 +217,7 @@ class TestAuthServiceLogin:
         repo.get_by_email.return_value = sample_user
 
         body = UserLogin(email="user@example.com", password="wrong")
-        with patch(
-            "services.auth.app.service.verify_password", return_value=False
-        ):
+        with patch("services.auth.app.service.verify_password", return_value=False):
             from shared.errors import Unauthorized
 
             with pytest.raises(Unauthorized, match="Неверный email или пароль"):
@@ -232,7 +227,7 @@ class TestAuthServiceLogin:
         sample_user.is_active = False
         repo.get_by_email.return_value = sample_user
 
-        body = UserLogin(email="user@example.com", password="Password123")
+        UserLogin(email="user@example.com", password="Password123")
 
 
 # ---------------------------------------------------------------------------
@@ -243,9 +238,7 @@ class TestAuthServiceLogin:
 class TestAuthServiceRefresh:
     async def test_refresh_success(self, service, repo, sample_user):
         uid = sample_user.id
-        _, refresh = create_token_pair(
-            user_id=uid, email="user@example.com", role=UserRole.VIEWER
-        )
+        _, refresh = create_token_pair(user_id=uid, email="user@example.com", role=UserRole.VIEWER)
         repo.get_by_id.return_value = sample_user
 
         with patch(
@@ -282,7 +275,6 @@ class TestAuthServiceRefresh:
 
         with pytest.raises(Unauthorized, match="не найден или деактивирован"):
             await service.refresh_tokens(refresh)
-
 
 
 # ---------------------------------------------------------------------------

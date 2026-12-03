@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --bg: #f8fafc;
   --panel: #ffffff;
   --border: #e2e8f0;
@@ -92,7 +92,6 @@ button.icon.danger { color: var(--danger); }
 .dot.cw-reg { background: #16a34a; }
 .dot.cw-unreg { background: #dc2626; }
 .dot.light { background: #7c3aed; }
-
 
 .panel label:has(input[type="checkbox"]) {
   display: flex !important;

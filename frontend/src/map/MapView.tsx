@@ -20,6 +20,22 @@ const DEFAULT_CENTER: [number, number] = (() => {
 
 const DEFAULT_ZOOM = Number(import.meta.env.VITE_MAP_ZOOM) || 12
 
+// Пути к кастомным иконкам (32×32 px). Положите файлы в frontend/public/icons/:
+//   crosswalk.png — пешеходный переход
+//   traffic-light.png — светофор
+const CROSSWALK_ICON_URL = '/icons/crosswalk.png'
+const TRAFFIC_LIGHT_ICON_URL = '/icons/traffic-light.png'
+
+/** Предзагружает картинку через Image и возвращает её, или null при ошибке/отсутствии файла. */
+function preloadIcon(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = url
+  })
+}
+
 const roadsFC = (roads: Road[]): FeatureCollection => ({
   type: 'FeatureCollection',
   features: roads.map((r) => {
@@ -49,7 +65,11 @@ const trafficLightsFC = (items: TrafficLight[]): FeatureCollection => ({
   }),
 })
 
-function addSourcesAndLayers(map: MLMap) {
+function addSourcesAndLayers(
+  map: MLMap,
+  hasCrosswalkIcon: boolean,
+  hasTrafficLightIcon: boolean,
+) {
   map.addSource('roads', { type: 'geojson', data: EMPTY })
   map.addSource('crosswalks', { type: 'geojson', data: EMPTY })
   map.addSource('traffic-lights', { type: 'geojson', data: EMPTY })
@@ -75,64 +95,102 @@ function addSourcesAndLayers(map: MLMap) {
     paint: { 'line-color': '#f97316', 'line-width': 8, 'line-opacity': 0.9 },
   })
 
-  map.addLayer({
-    id: 'crosswalks',
-    type: 'circle',
-    source: 'crosswalks',
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5, 16, 9] as any,
-      'circle-color': [
-        'match',
-        ['get', 'regulated'],
-        'yes',
-        '#16a34a',
-        'no',
-        '#dc2626',
-        '#6b7280',
-      ] as any,
-      'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': 2,
-    },
-  })
+  // ---- Переходы ----
+  if (hasCrosswalkIcon) {
+    map.addLayer({
+      id: 'crosswalks',
+      type: 'symbol',
+      source: 'crosswalks',
+      layout: {
+        'icon-image': 'crosswalk-icon',
+        'icon-size': 1,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      } as any,
+      paint: { 'icon-opacity': 1 },
+    })
+  } else {
+    map.addLayer({
+      id: 'crosswalks',
+      type: 'circle',
+      source: 'crosswalks',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5, 16, 9] as any,
+        'circle-color': [
+          'match',
+          ['get', 'regulated'],
+          'yes',
+          '#16a34a',
+          'no',
+          '#dc2626',
+          '#6b7280',
+        ] as any,
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2,
+      },
+    })
+  }
 
-  map.addLayer({
-    id: 'traffic-lights',
-    type: 'circle',
-    source: 'traffic-lights',
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5, 16, 9] as any,
-      'circle-color': '#7c3aed',
-      'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': 2,
-    },
-  })
+  // ---- Светофоры ----
+  if (hasTrafficLightIcon) {
+    map.addLayer({
+      id: 'traffic-lights',
+      type: 'symbol',
+      source: 'traffic-lights',
+      layout: {
+        'icon-image': 'traffic-light-icon',
+        'icon-size': 1,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      } as any,
+      paint: { 'icon-opacity': 1 },
+    })
+  } else {
+    map.addLayer({
+      id: 'traffic-lights',
+      type: 'circle',
+      source: 'traffic-lights',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5, 16, 9] as any,
+        'circle-color': '#7c3aed',
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2,
+      },
+    })
+  }
 
+  // ---- Выделение переходов ----
   map.addLayer({
     id: 'crosswalks-selected',
-    type: 'circle',
+    type: 'symbol',
     source: 'crosswalks',
     filter: ['==', ['get', 'id'], '__none__'] as any,
-    paint: {
-      'circle-radius': 14,
-      'circle-color': '#000000',
-      'circle-opacity': 0,
-      'circle-stroke-color': '#111827',
-      'circle-stroke-width': 2,
-    },
+    layout: {
+      'icon-image': 'crosswalk-icon',
+      'icon-size': 1.5,
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'icon-halo-color': '#111827',
+      'icon-halo-width': 3,
+    } as any,
+    paint: { 'icon-opacity': 1 },
   })
 
+  // ---- Выделение светофоров ----
   map.addLayer({
     id: 'traffic-lights-selected',
-    type: 'circle',
+    type: 'symbol',
     source: 'traffic-lights',
     filter: ['==', ['get', 'id'], '__none__'] as any,
-    paint: {
-      'circle-radius': 14,
-      'circle-color': '#000000',
-      'circle-opacity': 0,
-      'circle-stroke-color': '#111827',
-      'circle-stroke-width': 2,
-    },
+    layout: {
+      'icon-image': 'traffic-light-icon',
+      'icon-size': 1.5,
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'icon-halo-color': '#111827',
+      'icon-halo-width': 3,
+    } as any,
+    paint: { 'icon-opacity': 1 },
   })
 }
 
@@ -181,8 +239,21 @@ export default function MapView() {
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left')
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
 
-    map.on('load', () => {
-      addSourcesAndLayers(map)
+    map.on('load', async () => {
+      // Предзагружаем кастомные иконки (если файлы лежат в public/icons/)
+      const [crosswalkImg, trafficLightImg] = await Promise.all([
+        preloadIcon(CROSSWALK_ICON_URL),
+        preloadIcon(TRAFFIC_LIGHT_ICON_URL),
+      ])
+
+      if (crosswalkImg) map.addImage('crosswalk-icon', crosswalkImg)
+      if (trafficLightImg) map.addImage('traffic-light-icon', trafficLightImg)
+
+      addSourcesAndLayers(
+        map,
+        !!crosswalkImg,
+        !!trafficLightImg,
+      )
       setReady(true)
     })
 

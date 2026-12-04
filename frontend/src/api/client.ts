@@ -107,4 +107,39 @@ export const api = {
       http<TrafficLight>(`/traffic-lights/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
     remove: (id: string) => http<void>(`/traffic-lights/${id}`, { method: 'DELETE' }),
   },
+
+  export: {
+    crosswalksXlsx: async () => {
+      const token = tokenStorage.get()
+      const res = await fetch(`${BASE}/export/crosswalks.xlsx`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+      if (!res.ok) {
+        const text = await res.text().catch(() => '')
+        throw new Error(`${res.status} ${res.statusText}${text ? ` — ${text.slice(0, 300)}` : ''}`)
+      }
+      return res.blob()
+    },
+    trafficLightsXlsx: async () => {
+      const token = tokenStorage.get()
+      const res = await fetch(`${BASE}/export/traffic-lights.xlsx`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+      if (!res.ok) {
+        const text = await res.text().catch(() => '')
+        throw new Error(`${res.status} ${res.statusText}${text ? ` — ${text.slice(0, 300)}` : ''}`)
+      }
+      return res.blob()
+    },
+    downloadBlob: (blob: Blob, filename: string) => {
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    },
+  },
 }

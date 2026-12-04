@@ -152,6 +152,17 @@ class TrafficLightService:
             raise NotFound("Светофор")
         await self.repo.delete(tl)
 
+    async def rebind_near_road(
+        self,
+        new_road_id: uuid.UUID,
+        new_road_name: str,
+        geom_json: str,
+    ) -> int:
+        """Rebind traffic lights near a new road. Returns count of updated TLs."""
+        return await self.repo.rebind_near_road(
+            new_road_id, new_road_name, geom_json
+        )
+
 
 def get_crosswalk_service(db: Annotated[AsyncSession, Depends(get_session)]) -> CrosswalkService:
     return CrosswalkService(CrosswalkRepository(db))

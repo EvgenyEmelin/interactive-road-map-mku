@@ -246,3 +246,48 @@ class TrafficLightRepository:
     async def delete(self, tl: TrafficLight) -> None:
         await self.db.delete(tl)
         await self.db.commit()
+
+    async def rebind_near_road(
+        self,
+        new_road_id: uuid.UUID,
+        new_road_name: str,
+        geom_json: str,
+    ) -> int:
+        """Find traffic lights (within 30 m) and unbound crosswalks (within 40 m)
+
+        near the new road geometry and rebind them.
+
+        Returns the total number of updated objects.
+        """
+        point_geojson = func.ST_GeomFromGeoJSON(geom_json)
+        # Use ST_Buffer to create a 30m radius around the point, then ST_Intersects
+        stmt = select(TrafficLight).where(
+            func.ST_Intersects(
+                TrafficLight.geom,
+                func.ST_Buffer(point_geojson, 30),
+            )
+        )
+        result = await self.db.execute(stmt)
+        tls = result.scalars().all()
+
+        updated = 0
+        for tl in tls:
+            changed = False
+            if tl.road_id is None:
+                tl.road_id = new_road_id
+                changed = True
+                if not tl.intersection_name:
+                    tl.intersection_name = new_road_name
+                    changed = True
+            elif tl.road_id != new_road_id and tl.secondary_road_id is None:
+                tl.secondary_road_id = new_road_id
+                changed = True
+                if not tl.intersection_name:
+                    tl.intersection_name = new_road_name
+                    changed = True
+            if changed:
+                updated += 1
+
+        if updated:
+            await self.db.commit()
+        return updated

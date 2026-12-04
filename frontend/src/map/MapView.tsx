@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Feature, FeatureCollection } from 'geojson'
 import { useAppStore } from '../store'
 import type { Crosswalk, Road, TrafficLight } from '../api/types'
+import { hasCrosswalkGostIssue, hasTrafficLightIssue } from '../store'
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -205,6 +206,9 @@ export default function MapView() {
   const trafficLights = useAppStore((s) => s.trafficLights)
   const selection = useAppStore((s) => s.selection)
   const drawMode = useAppStore((s) => s.drawMode)
+  const onlyGostIssues = useAppStore((s) => s.onlyGostIssues)
+  const flyToTarget = useAppStore((s) => s.flyToTarget)
+  const setFlyToTarget = useAppStore((s) => s.setFlyToTarget)
 
   // 1. Инициализация карты
   useEffect(() => {
@@ -320,12 +324,29 @@ export default function MapView() {
       src?.setData(data)
     }
 
-    set('roads', roadsFC(roads))
-    set('crosswalks', crosswalksFC(crosswalks))
-    set('traffic-lights', trafficLightsFC(trafficLights))
-  }, [ready, roads, crosswalks, trafficLights])
+    const cwData = onlyGostIssues
+      ? crosswalksFC(crosswalks.filter((c) => hasCrosswalkGostIssue(c)))
+      : crosswalksFC(crosswalks)
+    const tlData = onlyGostIssues
+      ? trafficLightsFC(trafficLights.filter((t) => hasTrafficLightIssue(t)))
+      : trafficLightsFC(trafficLights)
 
-  // 4. Подсветка выбранного объекта
+    set('roads', roadsFC(roads))
+    set('crosswalks', cwData)
+    set('traffic-lights', tlData)
+  }, [ready, roads, crosswalks, trafficLights, onlyGostIssues])
+
+  // 4. Перелёт карты на цель поиска
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready || !flyToTarget) return
+    const { lon, lat, zoom = 17 } = flyToTarget
+    map.flyTo({ center: [lon, lat], zoom, duration: 1200 })
+    // Сбрасываем цель после перелёта, чтобы не лететь повторно при каждом рендере
+    setFlyToTarget(null)
+  }, [ready, flyToTarget])
+
+  // 5. Подсветка выбранного объекта
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return

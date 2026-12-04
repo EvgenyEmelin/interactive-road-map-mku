@@ -13,7 +13,7 @@ pyjwt==2.9.0
 
 # Service dependencies (infrastructure & roads)
 fastapi==0.115.0
-uvicorn==0.30.6[standard]
+uvicorn[standard]==0.30.6
 
 # Development dependencies
 pytest==8.3.3

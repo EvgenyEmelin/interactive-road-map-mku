@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shared.db import get_session
 from shared.errors import BadRequest, NotFound
 
+from .clients import infrastructure_client
 from .repository import RoadRepository
 from .schemas import RoadCreate, RoadRead, RoadUpdate
 
@@ -44,13 +45,25 @@ class RoadService:
         return road
 
     async def create_road(self, body: RoadCreate) -> RoadRead:
-        return await self.repo.create(body)
+        road = await self.repo.create(body)
+        await infrastructure_client.rebind_near_road(
+            road_id=road.id,
+            road_name=road.name,
+            geometry=road.geometry,
+        )
+        return road
 
     async def update_road(self, road_id: uuid.UUID, body: RoadUpdate) -> RoadRead:
         road = await self.repo.get_model_by_id(road_id)
         if road is None:
             raise NotFound("Дорога")
         data = body.model_dump(exclude_unset=True)
+        if "geometry" in data:
+            await infrastructure_client.rebind_near_road(
+                road_id=road.id,
+                road_name=road.name,
+                geometry=data["geometry"],
+            )
         return await self.repo.update(road, data)
 
     async def delete_road(self, road_id: uuid.UUID) -> None:

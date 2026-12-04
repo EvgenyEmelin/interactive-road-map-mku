@@ -31,8 +31,14 @@ class RoadsClient:
                 )
                 if r.status_code == 200:
                     data = r.json()
-                    if data and "road_id" in data:
-                        return uuid.UUID(data["road_id"])
+                    if isinstance(data, list) and len(data) > 0:
+                        first = data[0]
+                        if isinstance(first, str):
+                            return uuid.UUID(first)
+                        if isinstance(first, dict) and first.get("road_id"):
+                            return uuid.UUID(str(first["road_id"]))
+                    elif isinstance(data, dict) and data.get("road_id"):
+                        return uuid.UUID(str(data["road_id"]))
         except Exception as e:
             print(f"[RoadsClient.find_nearest error] {e}", flush=True)
         return None
@@ -48,8 +54,14 @@ class RoadsClient:
                 )
                 if r.status_code == 200:
                     data = r.json()
-                    if data and isinstance(data, list) and len(data) > 0:
-                        return [uuid.UUID(r_id) for r_id in data]
+                    if isinstance(data, list) and len(data) > 0:
+                        result: list[uuid.UUID] = []
+                        for item in data:
+                            if isinstance(item, str):
+                                result.append(uuid.UUID(item))
+                            elif isinstance(item, dict) and item.get("road_id"):
+                                result.append(uuid.UUID(str(item["road_id"])))
+                        return result or None
         except Exception as e:
             print(f"[RoadsClient.find_nearest_roads error] {e}", flush=True)
         return None

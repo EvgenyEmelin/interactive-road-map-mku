@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore, type DrawMode } from '../store'
 import { api } from '../api/client'
+import StatsModal from './StatsModal'
 
 interface Props {
   onOpenLogin: () => void
@@ -39,15 +40,23 @@ export default function Toolbar({ onOpenLogin }: Props) {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [statsOpen, setStatsOpen] = useState(false)
   const [filterRoads, setFilterRoads] = useState(true)
   const [filterCrosswalks, setFilterCrosswalks] = useState(true)
   const [filterLights, setFilterLights] = useState(true)
+
   const searchBoxRef = useRef<HTMLDivElement>(null)
+  const exportBoxRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
-      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      if (searchBoxRef.current && !searchBoxRef.current.contains(target)) {
         setSearchOpen(false)
+      }
+      if (exportBoxRef.current && !exportBoxRef.current.contains(target)) {
+        setExportOpen(false)
       }
     }
     document.addEventListener('mousedown', onDocClick)
@@ -58,6 +67,7 @@ export default function Toolbar({ onOpenLogin }: Props) {
   const active = visibleTools.find((t) => t.mode === drawMode)
 
   const exportCrosswalks = async () => {
+    setExportOpen(false)
     try {
       const blob = await api.export.crosswalksXlsx()
       api.export.downloadBlob(blob, 'road-atlas-crosswalks.xlsx')
@@ -67,6 +77,7 @@ export default function Toolbar({ onOpenLogin }: Props) {
   }
 
   const exportTrafficLights = async () => {
+    setExportOpen(false)
     try {
       const blob = await api.export.trafficLightsXlsx()
       api.export.downloadBlob(blob, 'road-atlas-traffic-lights.xlsx')
@@ -240,15 +251,21 @@ export default function Toolbar({ onOpenLogin }: Props) {
                       className="search-result-item"
                       onClick={() => handleSearchResult(r)}
                     >
-                      <span
-                        className={`dot ${
-                          r.kind === 'road'
-                            ? 'road'
-                            : r.kind === 'crosswalk'
-                              ? 'cw-reg'
-                              : 'light'
-                        }`}
-                      />
+                      <div className="search-result-badge">
+                        {r.kind === 'road' ? (
+                          <span className="dot road" />
+                        ) : (
+                          <img
+                            src={
+                              r.kind === 'crosswalk'
+                                ? '/icons/crosswalk.png'
+                                : '/icons/traffic-light.png'
+                            }
+                            alt=""
+                            className="map-layer-icon"
+                          />
+                        )}
+                      </div>
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div className="search-result-title">{r.title}</div>
                         <div className="search-result-sub">{r.subtitle}</div>
@@ -284,22 +301,63 @@ export default function Toolbar({ onOpenLogin }: Props) {
         <button className="tool ghost" onClick={() => reload()} disabled={loading}>
           {loading ? 'Загрузка…' : 'Обновить'}
         </button>
+
         <button
           className="tool ghost"
-          onClick={exportCrosswalks}
+          onClick={() => setStatsOpen(true)}
           disabled={loading}
-          title="Экспорт переходов в Excel"
+          title="Сводная статистика по УДС и ГОСТ"
         >
-          📊 Переходы
+          📈 Сводка
         </button>
-        <button
-          className="tool ghost"
-          onClick={exportTrafficLights}
-          disabled={loading}
-          title="Экспорт светофоров в Excel"
-        >
-          🚦 Светофоры
-        </button>
+
+        <div className="export-menu" ref={exportBoxRef} style={{ position: 'relative' }}>
+          <button
+            type="button"
+            className="tool ghost"
+            onClick={() => setExportOpen((v) => !v)}
+            disabled={loading}
+            title="Выгрузка сводных ведомостей в Excel"
+          >
+            📋 Реестры ▾
+          </button>
+           {exportOpen && (
+            <div className="export-popover">
+              <div className="export-menu-header">Выгрузка ведомостей</div>
+
+              <button
+                type="button"
+                className="export-menu-item"
+                onClick={exportCrosswalks}
+                disabled={loading}
+              >
+                <span className="export-menu-icon">
+                  <img src="/icons/crosswalk.png" alt="" className="map-layer-icon" />
+                </span>
+                <span className="export-menu-text">
+                  <span className="export-menu-title">Пешеходные переходы</span>
+                  <span className="export-menu-sub">Ведомость в Excel (.xlsx)</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="export-menu-item"
+                onClick={exportTrafficLights}
+                disabled={loading}
+              >
+                <span className="export-menu-icon">
+                  <img src="/icons/traffic-light.png" alt="" className="map-layer-icon" />
+                </span>
+                <span className="export-menu-text">
+                  <span className="export-menu-title">Светофорные объекты</span>
+                  <span className="export-menu-sub">Ведомость в Excel (.xlsx)</span>
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
+
         {user ? (
           <>
             <span className="user-info">
@@ -314,6 +372,8 @@ export default function Toolbar({ onOpenLogin }: Props) {
             Войти
           </button>
         )}
+
+        {statsOpen && <StatsModal onClose={() => setStatsOpen(false)} />}
       </div>
     </header>
   )

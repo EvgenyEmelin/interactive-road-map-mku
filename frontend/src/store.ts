@@ -37,6 +37,11 @@ interface AppState {
   drawMode: DrawMode
   pending: PendingGeometry | null
 
+  // Layer visibility
+  showRoads: boolean
+  showCrosswalks: boolean
+  showTrafficLights: boolean
+
   // Search / GOST filter
   onlyGostIssues: boolean
   flyToTarget: FlyToTarget
@@ -51,6 +56,9 @@ interface AppState {
   select: (s: Selection) => void
   setDrawMode: (m: DrawMode) => void
   setPending: (p: PendingGeometry | null) => void
+  setShowRoads: (v: boolean) => void
+  setShowCrosswalks: (v: boolean) => void
+  setShowTrafficLights: (v: boolean) => void
   setOnlyGostIssues: (v: boolean) => void
   setFlyToTarget: (t: FlyToTarget) => void
   setSearchQuery: (q: string) => void
@@ -77,6 +85,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   selection: null,
   drawMode: 'idle',
   pending: null,
+
+  showRoads: true,
+  showCrosswalks: true,
+  showTrafficLights: true,
 
   onlyGostIssues: false,
   flyToTarget: null,
@@ -141,6 +153,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ drawMode, pending: null })
   },
   setPending: (pending) => set({ pending }),
+
+  setShowRoads: (v) => set({ showRoads: v }),
+  setShowCrosswalks: (v) => set({ showCrosswalks: v }),
+  setShowTrafficLights: (v) => set({ showTrafficLights: v }),
 
   setOnlyGostIssues: (v) => set({ onlyGostIssues: v }),
   setFlyToTarget: (t) => set({ flyToTarget: t }),

@@ -57,6 +57,10 @@ class DocumentService:
         if not await roads_client.exists(road_id):
             raise BadRequest(f"Дорога {road_id} не существует")
 
+        filename = (getattr(file, "filename", None) or "").lower()
+        if filename and not filename.endswith(".pdf"):
+            raise BadRequest("Файл должен иметь расширение .pdf")
+
         if file.content_type != "application/pdf":
             raise BadRequest("Ожидается application/pdf")
 

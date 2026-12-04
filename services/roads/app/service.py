@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shared.db import get_session
 from shared.errors import BadRequest, NotFound
 
+from .clients import infrastructure_client
 from .repository import RoadRepository
 from .schemas import RoadCreate, RoadRead, RoadUpdate
 
@@ -31,11 +32,11 @@ class RoadService:
         parsed_bbox = parse_bbox(bbox)
         return await self.repo.list_roads(bbox=parsed_bbox, limit=limit, offset=offset)
 
-    async def find_nearest_road(
-        self, lon: float, lat: float, max_distance_m: float = 50.0
-    ) -> dict | None:
-        road_id = await self.repo.find_nearest_id(lon, lat, max_distance_m)
-        return {"road_id": str(road_id)} if road_id else None
+    async def find_nearest_roads(
+        self, lon: float, lat: float, max_distance_m: float = 50.0, limit: int = 2
+    ) -> list[dict]:
+        road_ids = await self.repo.find_nearest_ids(lon, lat, max_distance_m, limit)
+        return [{"road_id": str(rid)} for rid in road_ids]
 
     async def get_road(self, road_id: uuid.UUID) -> RoadRead:
         road = await self.repo.get_read_by_id(road_id)
@@ -44,13 +45,25 @@ class RoadService:
         return road
 
     async def create_road(self, body: RoadCreate) -> RoadRead:
-        return await self.repo.create(body)
+        road = await self.repo.create(body)
+        await infrastructure_client.rebind_near_road(
+            road_id=road.id,
+            road_name=road.name,
+            geometry=road.geometry,
+        )
+        return road
 
     async def update_road(self, road_id: uuid.UUID, body: RoadUpdate) -> RoadRead:
         road = await self.repo.get_model_by_id(road_id)
         if road is None:
             raise NotFound("Дорога")
         data = body.model_dump(exclude_unset=True)
+        if "geometry" in data:
+            await infrastructure_client.rebind_near_road(
+                road_id=road.id,
+                road_name=road.name,
+                geometry=data["geometry"],
+            )
         return await self.repo.update(road, data)
 
     async def delete_road(self, road_id: uuid.UUID) -> None:

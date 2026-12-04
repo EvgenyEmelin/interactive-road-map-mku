@@ -19,10 +19,12 @@ dist/
 services/*/.env
 !services/*/.env.example
 
-# IDE / OS
+# IDE / OS / AI tools
 .idea/
 .vscode/
 .DS_Store
+.clinerules
+.clienrules
 
 # Docker
 pgdata/

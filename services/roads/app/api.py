@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
-from shared.auth import RequireEditor
+from shared.auth import RequireAdmin, RequireEditor
 
 from .schemas import RoadCreate, RoadRead, RoadUpdate
 from .service import RoadService, get_road_service
@@ -28,8 +28,11 @@ async def find_nearest_road(
     lon: float = Query(..., ge=-180, le=180),
     lat: float = Query(..., ge=-90, le=90),
     max_distance_m: float = Query(50.0, gt=0, le=500),
-) -> dict | None:
-    return await service.find_nearest_road(lon=lon, lat=lat, max_distance_m=max_distance_m)
+    limit: int = Query(2, ge=1, le=10),
+) -> list[dict]:
+    return await service.find_nearest_roads(
+        lon=lon, lat=lat, max_distance_m=max_distance_m, limit=limit
+    )
 
 
 @router.get("/{road_id}", response_model=RoadRead)
@@ -52,6 +55,6 @@ async def update_road(road_id: uuid.UUID, body: RoadUpdate, service: ServiceDep)
     return await service.update_road(road_id, body)
 
 
-@router.delete("/{road_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[RequireEditor])
+@router.delete("/{road_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[RequireAdmin])
 async def delete_road(road_id: uuid.UUID, service: ServiceDep) -> None:
     await service.delete_road(road_id)

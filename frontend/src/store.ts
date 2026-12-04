@@ -16,6 +16,8 @@ export type PendingGeometry =
   | { kind: 'crosswalk'; geometry: Point }
   | { kind: 'traffic_light'; geometry: Point }
 
+export type FlyToTarget = { lon: number; lat: number; zoom?: number; ts: number } | null
+
 interface AppState {
   // Auth
   user: User | null
@@ -35,6 +37,12 @@ interface AppState {
   drawMode: DrawMode
   pending: PendingGeometry | null
 
+  // Search / GOST filter
+  onlyGostIssues: boolean
+  flyToTarget: FlyToTarget
+  searchQuery: string
+  searchResults: Array<{ kind: 'road' | 'crosswalk' | 'traffic_light'; id: string; label: string }>
+
   // Actions
   initAuth: () => Promise<void>
   login: (username: string, password: string) => Promise<void>
@@ -43,6 +51,10 @@ interface AppState {
   select: (s: Selection) => void
   setDrawMode: (m: DrawMode) => void
   setPending: (p: PendingGeometry | null) => void
+  setOnlyGostIssues: (v: boolean) => void
+  setFlyToTarget: (t: FlyToTarget) => void
+  setSearchQuery: (q: string) => void
+  setSearchResults: (r: Array<{ kind: 'road' | 'crosswalk' | 'traffic_light'; id: string; label: string }>) => void
 }
 
 const getPermissions = (user: User | null) => ({
@@ -65,6 +77,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   selection: null,
   drawMode: 'idle',
   pending: null,
+
+  onlyGostIssues: false,
+  flyToTarget: null,
+  searchQuery: '',
+  searchResults: [],
 
   initAuth: async () => {
     const token = tokenStorage.get()
@@ -124,4 +141,31 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ drawMode, pending: null })
   },
   setPending: (pending) => set({ pending }),
+
+  setOnlyGostIssues: (v) => set({ onlyGostIssues: v }),
+  setFlyToTarget: (t) => set({ flyToTarget: t }),
+  setSearchQuery: (q) => set({ searchQuery: q }),
+  setSearchResults: (r) => set({ searchResults: r }),
 }))
+
+export const hasCrosswalkGostIssue = (cw: Crosswalk): boolean => {
+  if (
+    cw.kind === 'unregulated' &&
+    cw.lanes_count !== null &&
+    cw.lanes_count >= 4 &&
+    cw.safety_island === 'none'
+  ) {
+    return true
+  }
+  if (cw.near_school && cw.kind === 'unregulated' && cw.t7_beacon === 'none') {
+    return true
+  }
+  if (cw.has_lighting && !cw.lighting_working) {
+    return true
+  }
+  return false
+}
+
+export const hasTrafficLightIssue = (tl: TrafficLight): boolean => {
+  return tl.technical_condition !== 'ok'
+}

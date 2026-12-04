@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from geojson_pydantic import Point
+from geojson_pydantic import LineString, Point
 from pydantic import BaseModel, ConfigDict, Field
 
 CrossingLevel = Literal["at_grade", "elevated", "underground"]
@@ -124,6 +124,9 @@ class TrafficLightCreate(BaseModel):
     geometry: Point
     road_id: uuid.UUID | None = None
 
+    secondary_road_id: uuid.UUID | None = None
+
+
     intersection_name: str | None = None
     location_type: LocationType = "cross_x"
     balance_holder: str | None = None
@@ -184,6 +187,8 @@ class TrafficLightCreate(BaseModel):
 class TrafficLightUpdate(BaseModel):
     road_id: uuid.UUID | None = None
     intersection_name: str | None = None
+    secondary_road_id: uuid.UUID | None = None
+
     location_type: LocationType | None = None
     balance_holder: str | None = None
     maintenance_org: str | None = None
@@ -246,6 +251,8 @@ class TrafficLightRead(BaseModel):
     id: uuid.UUID
     road_id: uuid.UUID | None
     geometry: dict
+    secondary_road_id: uuid.UUID | None = None
+
 
     intersection_name: str | None
     location_type: LocationType
@@ -303,3 +310,11 @@ class TrafficLightRead(BaseModel):
 
     notes: str | None
     created_at: datetime
+    notes: str | None
+    created_at: datetime
+
+
+class RebindRoadRequest(BaseModel):
+    road_id: uuid.UUID
+    road_name: str
+    geometry: LineString

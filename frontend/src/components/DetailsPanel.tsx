@@ -21,6 +21,7 @@ import { useAppStore } from '../store'
 import { useAsyncAction } from '../hooks/useAsyncAction'
 import CreatePanel from './CreatePanel'
 import TrafficLightFields, { type TrafficLightFormValues } from './TrafficLightFields'
+import { CrosswalkViewOnly, RoadViewOnly, TrafficLightViewOnly } from './ViewOnlyCards'
 
 const ROAD_TYPES: { value: RoadType; label: string }[] = [
   { value: 'local', label: 'Местная' },
@@ -43,22 +44,58 @@ function fmtLength(m: number | null) {
 export default function DetailsPanel() {
   const pending = useAppStore((s) => s.pending)
   const selection = useAppStore((s) => s.selection)
+  const select = useAppStore((s) => s.select)
   const roads = useAppStore((s) => s.roads)
   const crosswalks = useAppStore((s) => s.crosswalks)
   const trafficLights = useAppStore((s) => s.trafficLights)
   const canEdit = useAppStore((s) => s.canEdit)
 
+  useEffect(() => {
+    if (canEdit || !selection) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') select(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [canEdit, selection, select])
+
   if (pending && canEdit) return <CreatePanel />
+
+  if (!canEdit) {
+    if (!selection) return null
+    const road = selection.kind === 'road' ? roads.find((r) => r.id === selection.id) : null
+    const cw = selection.kind === 'crosswalk' ? crosswalks.find((c) => c.id === selection.id) : null
+    const tl =
+      selection.kind === 'traffic_light'
+        ? trafficLights.find((t) => t.id === selection.id)
+        : null
+
+    if (!road && !cw && !tl) return null
+
+    return (
+      <div className="viewer-modal-backdrop" onClick={() => select(null)}>
+        <div className="viewer-modal-card" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className="viewer-modal-close"
+            title="Закрыть"
+            onClick={() => select(null)}
+          >
+            ✕
+          </button>
+          {road && <RoadViewOnly road={road} />}
+          {cw && <CrosswalkViewOnly crosswalk={cw} />}
+          {tl && <TrafficLightViewOnly light={tl} />}
+        </div>
+      </div>
+    )
+  }
 
   if (!selection) {
     return (
       <div className="panel hint">
         <h2>Ничего не выбрано</h2>
-        <p>
-          {canEdit
-            ? 'Кликните по объекту на карте, чтобы открыть карточку, или нарисуйте новый.'
-            : 'Кликните по объекту на карте, чтобы просмотреть информацию.'}
-        </p>
+        <p>Кликните по объекту на карте, чтобы открыть карточку, или нарисуйте новый.</p>
         <ul className="legend">
           <li>
             <span className="dot road" /> Дорога

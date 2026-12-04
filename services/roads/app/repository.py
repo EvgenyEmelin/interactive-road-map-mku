@@ -53,9 +53,9 @@ class RoadRepository:
         rows = (await self.db.execute(stmt)).all()
         return [self._to_read(r) for r in rows]
 
-    async def find_nearest_id(
-        self, lon: float, lat: float, max_distance_m: float = 50.0
-    ) -> uuid.UUID | None:
+    async def find_nearest_ids(
+        self, lon: float, lat: float, max_distance_m: float = 50.0, limit: int = 2
+    ) -> list[uuid.UUID]:
         point = func.ST_SetSRID(func.ST_MakePoint(lon, lat), 4326)
         stmt = (
             select(Road.id)
@@ -67,9 +67,10 @@ class RoadRepository:
                 )
             )
             .order_by(Road.geom.op("<->")(point))
-            .limit(1)
+            .limit(limit)
         )
-        return (await self.db.execute(stmt)).scalar_one_or_none()
+        result = await self.db.execute(stmt)
+        return result.scalars().all()
 
     async def get_read_by_id(self, road_id: uuid.UUID) -> RoadRead | None:
         stmt = select(*_READ_COLS).where(Road.id == road_id)

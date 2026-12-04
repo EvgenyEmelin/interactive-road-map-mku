@@ -7,18 +7,15 @@ from uuid import uuid4
 
 import pytest
 from fastapi import UploadFile
-from pydantic import ValidationError
 
 from services.documents.app.models import Document
 from services.documents.app.repository import DocumentRepository
 from services.documents.app.schemas import DocumentRead
 from services.documents.app.service import (
     DocumentService,
-    _read_and_hash,
     _safe_filename,
     get_document_service,
 )
-from services.documents.app.storage import get_object, put_object, remove_object
 
 # ---------------------------------------------------------------------------
 # Фикстуры
@@ -96,7 +93,6 @@ class TestHelpers:
         assert _safe_filename("") == "document.pdf"
 
 
-
 # ---------------------------------------------------------------------------
 # Тесты DocumentService (list_by_road)
 # ---------------------------------------------------------------------------
@@ -144,14 +140,16 @@ class TestDocumentServiceUpload:
         upload.read = AsyncMock(side_effect=[b"%PDF-", b"1.4 fake pdf", b""])
         upload.seek = AsyncMock()
 
-        with patch(
-            "services.documents.app.service.roads_client.exists",
-            new=AsyncMock(return_value=True),
-        ), patch(
-            "services.documents.app.service.put_object", new=AsyncMock()
-        ), patch(
-            "services.documents.app.service._read_and_hash",
-            new=AsyncMock(return_value=(100, "sha256hash")),
+        with (
+            patch(
+                "services.documents.app.service.roads_client.exists",
+                new=AsyncMock(return_value=True),
+            ),
+            patch("services.documents.app.service.put_object", new=AsyncMock()),
+            patch(
+                "services.documents.app.service._read_and_hash",
+                new=AsyncMock(return_value=(100, "sha256hash")),
+            ),
         ):
             result = await service.upload_document(
                 road_id=road_id, file=upload, title="Паспорт", doc_type="passport"
@@ -219,12 +217,15 @@ class TestDocumentServiceUpload:
         upload.read = AsyncMock(return_value=b"%PDF-")
         upload.seek = AsyncMock()
 
-        with patch(
-            "services.documents.app.service.roads_client.exists",
-            new=AsyncMock(return_value=True),
-        ), patch(
-            "services.documents.app.service._read_and_hash",
-            new=AsyncMock(return_value=(0, "sha")),
+        with (
+            patch(
+                "services.documents.app.service.roads_client.exists",
+                new=AsyncMock(return_value=True),
+            ),
+            patch(
+                "services.documents.app.service._read_and_hash",
+                new=AsyncMock(return_value=(0, "sha")),
+            ),
         ):
             from shared.errors import BadRequest
 
@@ -272,9 +273,7 @@ class TestDocumentServiceDelete:
     async def test_delete_document_success(self, service, repo, sample_document):
         repo.get_by_id.return_value = sample_document
 
-        with patch(
-            "services.documents.app.service.remove_object", new=AsyncMock()
-        ):
+        with patch("services.documents.app.service.remove_object", new=AsyncMock()):
             await service.delete_document(sample_document.id)
 
         repo.delete.assert_awaited_once_with(sample_document)
@@ -296,5 +295,6 @@ class TestGetDocumentService:
     def test_get_document_service_callable(self):
         assert callable(get_document_service)
         import inspect
+
         sig = inspect.signature(get_document_service)
         assert "db" in sig.parameters

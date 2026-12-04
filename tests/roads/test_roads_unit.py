@@ -22,7 +22,7 @@ def repo():
     """Мок RoadRepository."""
     r = MagicMock(spec=RoadRepository)
     r.list_roads = AsyncMock(return_value=[])
-    r.find_nearest_id = AsyncMock(return_value=None)
+    r.find_nearest_ids = AsyncMock(return_value=[])
     r.get_read_by_id = AsyncMock(return_value=None)
     r.get_model_by_id = AsyncMock(return_value=None)
     r.create = AsyncMock()
@@ -127,16 +127,17 @@ class TestRoadServiceList:
 
 
 class TestRoadServiceNearest:
-    async def test_find_nearest_road_found(self, service, repo):
+    async def test_find_nearest_roads_found(self, service, repo):
         road_id = uuid4()
-        repo.find_nearest_id.return_value = road_id
-        result = await service.find_nearest_road(lon=37.0, lat=55.0)
-        assert result == {"road_id": str(road_id)}
+        repo.find_nearest_ids.return_value = [road_id]
+        result = await service.find_nearest_roads(lon=37.0, lat=55.0)
+        assert result == [{"road_id": str(road_id)}]
+        repo.find_nearest_ids.assert_awaited_once_with(37.0, 55.0, 50.0, 2)
 
-    async def test_find_nearest_road_not_found(self, service, repo):
-        repo.find_nearest_id.return_value = None
-        result = await service.find_nearest_road(lon=37.0, lat=55.0)
-        assert result is None
+    async def test_find_nearest_roads_not_found(self, service, repo):
+        repo.find_nearest_ids.return_value = []
+        result = await service.find_nearest_roads(lon=37.0, lat=55.0)
+        assert result == []
 
 
 # ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
-from shared.auth import RequireEditor
+from shared.auth import RequireAdmin, RequireEditor
 
 from .schemas import (
     CrosswalkCreate,
@@ -62,7 +62,7 @@ async def update_crosswalk(
 
 
 @crosswalks_router.delete(
-    "/{cw_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[RequireEditor]
+    "/{cw_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[RequireAdmin]
 )
 async def delete_crosswalk(cw_id: uuid.UUID, service: CwServiceDep) -> None:
     await service.delete_crosswalk(cw_id)
@@ -105,7 +105,7 @@ async def update_traffic_light(
     return await service.update_traffic_light(tl_id, body)
 
 
-@tl_router.delete("/{tl_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[RequireEditor])
+@tl_router.delete("/{tl_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[RequireAdmin])
 async def delete_traffic_light(tl_id: uuid.UUID, service: TlServiceDep) -> None:
     await service.delete_traffic_light(tl_id)
 

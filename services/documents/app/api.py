@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, UploadFile, status
 
-from shared.auth import RequireEditor
+from shared.auth import RequireAdmin, RequireEditor
 
 from .models import Document
 from .schemas import DocumentRead
@@ -42,7 +42,7 @@ async def download_document(doc_id: uuid.UUID, service: ServiceDep):
 @router.delete(
     "/documents/{doc_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[RequireEditor],
+    dependencies=[RequireAdmin],
 )
 async def delete_document(doc_id: uuid.UUID, service: ServiceDep) -> None:
     await service.delete_document(doc_id)

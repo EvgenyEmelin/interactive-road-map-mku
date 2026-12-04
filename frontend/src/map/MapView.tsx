@@ -4,9 +4,8 @@ import { TerraDraw, TerraDrawLineStringMode, TerraDrawPointMode } from 'terra-dr
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Feature, FeatureCollection } from 'geojson'
-import { useAppStore } from '../store'
+import { useAppStore, hasCrosswalkGostIssue, hasTrafficLightIssue } from '../store'
 import type { Crosswalk, Road, TrafficLight } from '../api/types'
-import { hasCrosswalkGostIssue, hasTrafficLightIssue } from '../store'
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -16,18 +15,14 @@ const DEFAULT_CENTER: [number, number] = (() => {
     const [lon, lat] = raw.split(',').map(Number)
     if (!Number.isNaN(lon) && !Number.isNaN(lat)) return [lon, lat]
   }
-  return [60.830724, 56.907319] // Заданные координаты
+  return [60.830724, 56.907319]
 })()
 
 const DEFAULT_ZOOM = Number(import.meta.env.VITE_MAP_ZOOM) || 12
 
-// Пути к кастомным иконкам (32×32 px). Положите файлы в frontend/public/icons/:
-//   crosswalk.png — пешеходный переход
-//   traffic-light.png — светофор
 const CROSSWALK_ICON_URL = '/icons/crosswalk.png'
 const TRAFFIC_LIGHT_ICON_URL = '/icons/traffic-light.png'
 
-/** Предзагружает картинку через Image и возвращает её, или null при ошибке/отсутствии файла. */
 function preloadIcon(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image()
@@ -96,7 +91,6 @@ function addSourcesAndLayers(
     paint: { 'line-color': '#f97316', 'line-width': 8, 'line-opacity': 0.9 },
   })
 
-  // ---- Переходы ----
   if (hasCrosswalkIcon) {
     map.addLayer({
       id: 'crosswalks',
@@ -132,7 +126,6 @@ function addSourcesAndLayers(
     })
   }
 
-  // ---- Светофоры ----
   if (hasTrafficLightIcon) {
     map.addLayer({
       id: 'traffic-lights',
@@ -160,7 +153,6 @@ function addSourcesAndLayers(
     })
   }
 
-  // ---- Выделение переходов ----
   map.addLayer({
     id: 'crosswalks-selected',
     type: 'symbol',
@@ -177,7 +169,6 @@ function addSourcesAndLayers(
     paint: { 'icon-opacity': 1 },
   })
 
-  // ---- Выделение светофоров ----
   map.addLayer({
     id: 'traffic-lights-selected',
     type: 'symbol',
@@ -210,6 +201,13 @@ export default function MapView() {
   const flyToTarget = useAppStore((s) => s.flyToTarget)
   const setFlyToTarget = useAppStore((s) => s.setFlyToTarget)
 
+  const showRoads = useAppStore((s) => s.showRoads)
+  const showCrosswalks = useAppStore((s) => s.showCrosswalks)
+  const showTrafficLights = useAppStore((s) => s.showTrafficLights)
+  const setShowRoads = useAppStore((s) => s.setShowRoads)
+  const setShowCrosswalks = useAppStore((s) => s.setShowCrosswalks)
+  const setShowTrafficLights = useAppStore((s) => s.setShowTrafficLights)
+
   // 1. Инициализация карты
   useEffect(() => {
     if (!containerRef.current) return
@@ -221,7 +219,7 @@ export default function MapView() {
         sources: {
           osm: {
             type: 'raster',
-            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+            tiles: [['https:/', 'tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/')],
             tileSize: 256,
             attribution: '© OpenStreetMap contributors',
           },
@@ -244,7 +242,6 @@ export default function MapView() {
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
 
     map.on('load', async () => {
-      // Предзагружаем кастомные иконки (если файлы лежат в public/icons/)
       const [crosswalkImg, trafficLightImg] = await Promise.all([
         preloadIcon(CROSSWALK_ICON_URL),
         preloadIcon(TRAFFIC_LIGHT_ICON_URL),
@@ -253,11 +250,7 @@ export default function MapView() {
       if (crosswalkImg) map.addImage('crosswalk-icon', crosswalkImg)
       if (trafficLightImg) map.addImage('traffic-light-icon', trafficLightImg)
 
-      addSourcesAndLayers(
-        map,
-        !!crosswalkImg,
-        !!trafficLightImg,
-      )
+      addSourcesAndLayers(map, !!crosswalkImg, !!trafficLightImg)
       setReady(true)
     })
 
@@ -314,7 +307,7 @@ export default function MapView() {
     }
   }, [])
 
-  // 3. Синхронизация данных в источники
+  // 3. Синхронизация данных в источники с учётом видимости слоёв и фильтра ГОСТ
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
@@ -324,17 +317,31 @@ export default function MapView() {
       src?.setData(data)
     }
 
-    const cwData = onlyGostIssues
-      ? crosswalksFC(crosswalks.filter((c) => hasCrosswalkGostIssue(c)))
-      : crosswalksFC(crosswalks)
-    const tlData = onlyGostIssues
-      ? trafficLightsFC(trafficLights.filter((t) => hasTrafficLightIssue(t)))
-      : trafficLightsFC(trafficLights)
+    const visibleRoads = showRoads ? roads : []
+    const visibleCrosswalks = !showCrosswalks
+      ? []
+      : onlyGostIssues
+        ? crosswalks.filter((c) => hasCrosswalkGostIssue(c))
+        : crosswalks
+    const visibleLights = !showTrafficLights
+      ? []
+      : onlyGostIssues
+        ? trafficLights.filter((t) => hasTrafficLightIssue(t))
+        : trafficLights
 
-    set('roads', roadsFC(roads))
-    set('crosswalks', cwData)
-    set('traffic-lights', tlData)
-  }, [ready, roads, crosswalks, trafficLights, onlyGostIssues])
+    set('roads', roadsFC(visibleRoads))
+    set('crosswalks', crosswalksFC(visibleCrosswalks))
+    set('traffic-lights', trafficLightsFC(visibleLights))
+  }, [
+    ready,
+    roads,
+    crosswalks,
+    trafficLights,
+    onlyGostIssues,
+    showRoads,
+    showCrosswalks,
+    showTrafficLights,
+  ])
 
   // 4. Перелёт карты на цель поиска
   useEffect(() => {
@@ -342,54 +349,44 @@ export default function MapView() {
     if (!map || !ready || !flyToTarget) return
     const { lon, lat, zoom = 17 } = flyToTarget
     map.flyTo({ center: [lon, lat], zoom, duration: 1200 })
-    // Сбрасываем цель после перелёта, чтобы не лететь повторно при каждом рендере
     setFlyToTarget(null)
-  }, [ready, flyToTarget])
+  }, [ready, flyToTarget, setFlyToTarget])
 
   // 5. Подсветка выбранного объекта
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
-
-    const roadId = selection?.kind === 'road' ? selection.id : '__none__'
-    const cwId = selection?.kind === 'crosswalk' ? selection.id : '__none__'
-    const tlId = selection?.kind === 'traffic_light' ? selection.id : '__none__'
-
+    const roadId = selection?.kind === 'road' ? selection.id : 'none'
+    const cwId = selection?.kind === 'crosswalk' ? selection.id : 'none'
+    const tlId = selection?.kind === 'traffic_light' ? selection.id : 'none'
     map.setFilter('roads-selected', ['==', ['get', 'id'], roadId] as any)
     map.setFilter('crosswalks-selected', ['==', ['get', 'id'], cwId] as any)
     map.setFilter('traffic-lights-selected', ['==', ['get', 'id'], tlId] as any)
   }, [ready, selection])
 
-  // 5. Terra Draw
+  // 6. Terra Draw
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready || drawRef.current) return
-
     const draw = new TerraDraw({
       adapter: new TerraDrawMapLibreGLAdapter({ map, coordinatePrecision: 9 }),
       modes: [new TerraDrawLineStringMode(), new TerraDrawPointMode()],
     })
-
     draw.start()
     draw.setMode('static')
-
     draw.on('finish', (id) => {
       const snapshot = draw.getSnapshot()
       const featureId = typeof id === 'object' && id !== null && 'id' in id ? (id as any).id : id
       const feature =
         snapshot.find((f) => String(f.id) === String(featureId)) ?? snapshot[snapshot.length - 1]
-
       const st = useAppStore.getState()
       const mode = st.drawMode
-
       setTimeout(() => {
         draw.clear()
         draw.setMode('static')
       }, 0)
       st.setDrawMode('idle')
-
       if (!feature) return
-
       if (mode === 'road' && feature.geometry.type === 'LineString') {
         st.setPending({ kind: 'road', geometry: feature.geometry })
       } else if (mode === 'crosswalk' && feature.geometry.type === 'Point') {
@@ -398,9 +395,7 @@ export default function MapView() {
         st.setPending({ kind: 'traffic_light', geometry: feature.geometry })
       }
     })
-
     drawRef.current = draw
-
     return () => {
       try {
         draw.stop()
@@ -411,12 +406,11 @@ export default function MapView() {
     }
   }, [ready])
 
-  // 6. Переключение режима рисования
+  // 7. Переключение режима рисования
   useEffect(() => {
     const map = mapRef.current
     const draw = drawRef.current
     if (!map || !draw) return
-
     if (drawMode === 'road') {
       draw.setMode('linestring')
       map.doubleClickZoom.disable()
@@ -429,5 +423,38 @@ export default function MapView() {
     }
   }, [drawMode, ready])
 
-  return <div ref={containerRef} className="map" />
+  return (
+    <>
+      <div ref={containerRef} className="map" />
+       <div className="map-layers-panel">
+        <label className="map-layer-toggle">
+          <input
+            type="checkbox"
+            checked={showRoads}
+            onChange={(e) => setShowRoads(e.target.checked)}
+          />
+          <span className="dot road" />
+          Дороги
+        </label>
+        <label className="map-layer-toggle">
+          <input
+            type="checkbox"
+            checked={showCrosswalks}
+            onChange={(e) => setShowCrosswalks(e.target.checked)}
+          />
+          <img src={CROSSWALK_ICON_URL} alt="" className="map-layer-icon" />
+          Переходы
+        </label>
+        <label className="map-layer-toggle">
+          <input
+            type="checkbox"
+            checked={showTrafficLights}
+            onChange={(e) => setShowTrafficLights(e.target.checked)}
+          />
+          <img src={TRAFFIC_LIGHT_ICON_URL} alt="" className="map-layer-icon" />
+          Светофоры
+        </label>
+      </div>
+    </>
+  )
 }

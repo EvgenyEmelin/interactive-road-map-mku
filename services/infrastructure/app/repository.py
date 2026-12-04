@@ -1,9 +1,10 @@
 import json
 import uuid
 
+from geoalchemy2 import Geography
 from geoalchemy2.shape import from_shape
 from shapely.geometry import shape
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import Crosswalk, TrafficLight
@@ -254,17 +255,21 @@ class TrafficLightRepository:
         geom_json: str,
     ) -> int:
         """Find traffic lights (within 30 m) and unbound crosswalks (within 40 m)
-
         near the new road geometry and rebind them.
 
         Returns the total number of updated objects.
         """
-        point_geojson = func.ST_GeomFromGeoJSON(geom_json)
-        # Use ST_Buffer to create a 30m radius around the point, then ST_Intersects
+        road_geog = func.cast(
+            func.ST_SetSRID(func.ST_GeomFromGeoJSON(geom_json), 4326),
+            Geography,
+        )
+
+        # 1. Привязываем светофоры в радиусе 30 метров
         stmt = select(TrafficLight).where(
-            func.ST_Intersects(
-                TrafficLight.geom,
-                func.ST_Buffer(point_geojson, 30),
+            func.ST_DWithin(
+                func.cast(TrafficLight.geom, Geography),
+                road_geog,
+                30,
             )
         )
         result = await self.db.execute(stmt)
@@ -282,12 +287,33 @@ class TrafficLightRepository:
             elif tl.road_id != new_road_id and tl.secondary_road_id is None:
                 tl.secondary_road_id = new_road_id
                 changed = True
-                if not tl.intersection_name:
+                if tl.intersection_name and "—" not in tl.intersection_name:
+                    tl.intersection_name = f"{tl.intersection_name} — {new_road_name}"
+                    changed = True
+                elif not tl.intersection_name:
                     tl.intersection_name = new_road_name
                     changed = True
             if changed:
                 updated += 1
 
+        # 2. Привязываем непривязанные пешеходные переходы в радиусе 40 метров
+        cw_stmt = (
+            update(Crosswalk)
+            .where(
+                Crosswalk.road_id.is_(None),
+                func.ST_DWithin(
+                    func.cast(Crosswalk.geom, Geography),
+                    road_geog,
+                    40,
+                ),
+            )
+            .values(road_id=new_road_id)
+        )
+        cw_res = await self.db.execute(cw_stmt)
+        updated += cw_res.rowcount or 0
+
         if updated:
             await self.db.commit()
         return updated
+
+

@@ -3,27 +3,28 @@
 ### --- build stage ---
 FROM python:3.12-slim AS builder
 
-ENV PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    POETRY_VERSION=1.8.3 \
-    POETRY_VIRTUALENVS_CREATE=false
+RUN pip install --no-cache-dir uv
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/usr/local
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential libpq-dev curl \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install "poetry==${POETRY_VERSION}"
-
 WORKDIR /build
 
-# 1) ставим shared
+COPY pyproject.toml uv.lock ./
 COPY shared/pyproject.toml shared/pyproject.toml
-COPY shared/shared shared/shared
-RUN cd shared && poetry install --no-root --no-interaction --no-ansi
-
-# 2) ставим зависимости сервиса
+COPY services/auth/pyproject.toml services/auth/pyproject.toml
+COPY services/documents/pyproject.toml services/documents/pyproject.toml
 COPY services/infrastructure/pyproject.toml services/infrastructure/pyproject.toml
-RUN cd services/infrastructure && poetry install --no-root --no-interaction --no-ansi
+COPY services/roads/pyproject.toml services/roads/pyproject.toml
+
+COPY shared/shared shared/shared
+
+RUN uv sync --frozen --no-dev --package infrastructure-service
 
 
 ### --- runtime stage ---
@@ -31,8 +32,7 @@ FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app \
-    PIP_NO_CACHE_DIR=1
+    PYTHONPATH=/app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 curl \

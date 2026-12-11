@@ -3,38 +3,39 @@
 ### --- build stage ---
 FROM python:3.12-slim AS builder
 
-ENV PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    POETRY_VERSION=1.8.3 \
-    POETRY_VIRTUALENVS_CREATE=false
+RUN pip install --no-cache-dir uv
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/usr/local
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential libpq-dev curl \
+    build-essential libpq-dev curl \
     && rm -rf /var/lib/apt/lists/*
-
-RUN pip install "poetry==${POETRY_VERSION}"
 
 WORKDIR /build
 
-# 1) ставим shared
+COPY pyproject.toml uv.lock ./
 COPY shared/pyproject.toml shared/pyproject.toml
-COPY shared/shared shared/shared
-RUN cd shared && poetry install --no-root --no-interaction --no-ansi
-
-# 2) ставим зависимости сервиса
 COPY services/auth/pyproject.toml services/auth/pyproject.toml
-RUN cd services/auth && poetry install --no-root --no-interaction --no-ansi
+COPY services/documents/pyproject.toml services/documents/pyproject.toml
+COPY services/infrastructure/pyproject.toml services/infrastructure/pyproject.toml
+COPY services/roads/pyproject.toml services/roads/pyproject.toml
+
+COPY shared/shared shared/shared
+
+RUN uv sync --frozen --no-dev --package road-atlas-auth
+
 
 ### --- runtime stage ---
 FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app \
-    PIP_NO_CACHE_DIR=1
+    PYTHONPATH=/app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libpq5 curl \
+    libpq5 curl \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -m -u 1000 app
 
@@ -46,7 +47,9 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --chown=app:app shared/shared /app/shared
 COPY --chown=app:app services/auth/app /app/app
 
+
 USER app
+
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=15s --retries=5 \

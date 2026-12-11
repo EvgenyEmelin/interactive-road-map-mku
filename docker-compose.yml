@@ -2,7 +2,7 @@ name: road-atlas
 
 services:
   postgres:
-    image: postgis/postgis:16-3.4
+    image: ghcr.io/payloadcms/postgis-vector:latest
     container_name: ra-postgres
     restart: unless-stopped
     environment:
@@ -96,6 +96,21 @@ services:
       postgres:
         condition: service_healthy
 
+  assistant:
+    build:
+      context: .
+      dockerfile: services/assistant/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-road}:${POSTGRES_PASSWORD:-road}@postgres:5432/${POSTGRES_DB:-road_atlas}
+      GIGACHAT_CREDENTIALS: ${GIGACHAT_CREDENTIALS:-}
+      GIGACHAT_SCOPE: ${GIGACHAT_SCOPE:-GIGACHAT_API_PERS}
+      GIGACHAT_VERIFY_SSL_CERTS: ${GIGACHAT_VERIFY_SSL_CERTS:-false}
+    ports: ["8005:8000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   frontend:
     build:
       context: ./frontend
@@ -103,7 +118,7 @@ services:
         VITE_API_BASE: /api
     restart: unless-stopped
     ports: ["5173:80"]
-    depends_on: [roads, infrastructure, documents, auth]
+    depends_on: [roads, infrastructure, documents, auth, assistant]
 
 volumes:
   pgdata:

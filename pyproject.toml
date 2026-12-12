@@ -2,7 +2,9 @@
 name = "road-atlas-workspace"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "gigachat>=0.2.4",
+]
 
 [dependency-groups]
 dev = [

@@ -16,6 +16,8 @@ dependencies = [
     "pydantic-settings>=2.5.2",
     "python-multipart>=0.0.34",
     "alembic>=1.13.3",
+    "gigachat>=0.1.38",
+    "fastembed>=0.4.0",
 ]
 
 [tool.uv.sources]

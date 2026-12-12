@@ -26,6 +26,30 @@ export interface AuthResponse {
   user: User
 }
 
+export interface AssistantSource {
+  document_id: string
+  title: string
+  source_type: 'gost' | 'road_doc' | string
+  road_id: string | null
+  page_num: number
+  chunk_index: number
+  content: string
+  score: number
+}
+
+export interface AssistantChatResponse {
+  answer: string
+  sources: AssistantSource[]
+}
+
+export interface IndexedDocumentInfo {
+  document_id: string
+  title: string
+  source_type: string
+  road_id: string | null
+  chunks_count: number
+}
+
 export const tokenStorage = {
   get: () => localStorage.getItem(TOKEN_KEY),
   set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
@@ -92,8 +116,7 @@ export const api = {
 
   crosswalks: {
     list: () => http<Crosswalk[]>('/crosswalks'),
-    create: (body: CrosswalkCreate) =>
-      http<Crosswalk>('/crosswalks', { method: 'POST', body: JSON.stringify(body) }),
+    create: (body: CrosswalkCreate) => http<Crosswalk>('/crosswalks', { method: 'POST', body: JSON.stringify(body) }),
     update: (id: string, body: Partial<CrosswalkCreate>) =>
       http<Crosswalk>(`/crosswalks/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
     remove: (id: string) => http<void>(`/crosswalks/${id}`, { method: 'DELETE' }),
@@ -141,5 +164,29 @@ export const api = {
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
     },
+  },
+
+  assistant: {
+    chat: (query: string, roadId?: string | null, topK = 5) =>
+      http<AssistantChatResponse>('/assistant/chat', {
+        method: 'POST',
+        body: JSON.stringify({ query, road_id: roadId || null, top_k: topK }),
+      }),
+    listDocuments: () => http<IndexedDocumentInfo[]>('/assistant/documents'),
+    uploadGost: (file: File, title: string, documentId?: string) => {
+      const fd = new FormData()
+      fd.append('file', file)
+      fd.append('title', title.trim() || file.name)
+      fd.append('document_id', documentId?.trim() || `gost-${Date.now()}`)
+      fd.append('source_type', 'gost')
+      return http<{ status: string; document_id: string; title: string; chunks_count: number }>(
+        '/assistant/ingest/pdf',
+        { method: 'POST', body: fd }
+      )
+    },
+    deleteDocument: (documentId: string) =>
+      http<{ status: string }>(`/assistant/documents/${encodeURIComponent(documentId)}`, {
+        method: 'DELETE',
+      }),
   },
 }

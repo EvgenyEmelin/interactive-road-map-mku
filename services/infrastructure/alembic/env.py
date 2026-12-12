@@ -15,12 +15,19 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
+def include_object(object, name, type_, reflected, compare_to):
+    if type_ == "table":
+        return object.schema == "infrastructure"
+    return True
+
+
 def do_run_migrations(connection) -> None:
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
         version_table="alembic_version_infrastructure",
         include_schemas=True,
+        include_object=include_object,
         compare_type=True,
     )
     with context.begin_transaction():

@@ -1,10 +1,12 @@
+import io
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pypdf import PdfReader
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-import io
 
 from shared.db import get_session
+
 from .models import DocumentChunk
 from .schemas import ChatRequest, ChatResponse, IngestTextRequest, SourceChunk
 

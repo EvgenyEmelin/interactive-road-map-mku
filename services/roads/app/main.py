@@ -2,7 +2,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
+from shared import db as shared_db
 from shared.db import dispose_engine, init_engine
 from shared.middleware import RequestIdMiddleware
 from shared.settings import BaseServiceSettings
@@ -13,6 +15,10 @@ from .api import router as roads_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_engine(BaseServiceSettings())
+    assert shared_db._engine is not None
+    async with shared_db._engine.begin() as conn:
+        await conn.execute(text("CREATE SCHEMA IF NOT EXISTS roads"))
+
     try:
         yield
     finally:

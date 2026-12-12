@@ -5,10 +5,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from shared import db as shared_db
-from shared.db import Base, dispose_engine, init_engine
+from shared.db import dispose_engine, init_engine
 from shared.middleware import RequestIdMiddleware
 
-from . import models  # noqa: F401
 from .api import router as assistant_router
 from .config import settings
 
@@ -20,7 +19,6 @@ async def lifespan(app: FastAPI):
 
     async with shared_db._engine.begin() as conn:
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        await conn.run_sync(Base.metadata.create_all)
 
     try:
         yield

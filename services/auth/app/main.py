@@ -3,8 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from shared import db as shared_db
-from shared.db import Base, dispose_engine, get_session, init_engine
+from shared.db import dispose_engine, get_session, init_engine
 from shared.middleware import RequestIdMiddleware
 from shared.settings import BaseServiceSettings
 
@@ -19,10 +18,6 @@ from .security import hash_password
 async def lifespan(app: FastAPI):
     base_settings = BaseServiceSettings()
     init_engine(base_settings)
-
-    assert shared_db._engine is not None
-    async with shared_db._engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
 
     if settings.first_admin_email and settings.first_admin_password:
         async for db in get_session():

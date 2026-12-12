@@ -2,7 +2,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
+from shared import db as shared_db
 from shared.db import dispose_engine, init_engine
 from shared.middleware import RequestIdMiddleware
 
@@ -14,6 +16,10 @@ from .storage import ensure_bucket
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_engine(settings)
+    assert shared_db._engine is not None
+    async with shared_db._engine.begin() as conn:
+        await conn.execute(text("CREATE SCHEMA IF NOT EXISTS documents"))
+
     await ensure_bucket()
     try:
         yield

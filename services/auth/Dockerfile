@@ -21,10 +21,12 @@ COPY services/auth/pyproject.toml services/auth/pyproject.toml
 COPY services/documents/pyproject.toml services/documents/pyproject.toml
 COPY services/infrastructure/pyproject.toml services/infrastructure/pyproject.toml
 COPY services/roads/pyproject.toml services/roads/pyproject.toml
+COPY services/assistant/pyproject.toml services/assistant/pyproject.toml
 
 COPY shared/shared shared/shared
 
-RUN uv sync --frozen --no-dev --package road-atlas-auth
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --package road-atlas-auth
 
 
 ### --- runtime stage ---
@@ -46,7 +48,8 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 
 COPY --chown=app:app shared/shared /app/shared
 COPY --chown=app:app services/auth/app /app/app
-
+COPY --chown=app:app services/auth/alembic /app/alembic
+COPY --chown=app:app services/auth/alembic.ini /app/alembic.ini
 
 USER app
 

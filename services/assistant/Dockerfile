@@ -25,7 +25,9 @@ COPY services/assistant/pyproject.toml services/assistant/pyproject.toml
 
 COPY shared/shared shared/shared
 
-RUN uv sync --frozen --no-dev --package assistant-service
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --package assistant-service
+
 
 ### --- runtime stage ---
 FROM python:3.12-slim AS runtime
@@ -46,6 +48,8 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 
 COPY --chown=app:app shared/shared /app/shared
 COPY --chown=app:app services/assistant/app /app/app
+COPY --chown=app:app services/assistant/alembic /app/alembic
+COPY --chown=app:app services/assistant/alembic.ini /app/alembic.ini
 
 USER app
 

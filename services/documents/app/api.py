@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, UploadFile, status
+from fastapi import APIRouter, Depends, Form, Request, UploadFile, status
 
 from shared.auth import RequireAdmin, RequireEditor
 
@@ -26,12 +26,19 @@ async def list_documents(road_id: uuid.UUID, service: ServiceDep) -> list[Docume
 )
 async def upload_document(
     road_id: uuid.UUID,
+    request: Request,
     service: ServiceDep,
     file: UploadFile,
     title: str = Form(""),
     doc_type: str = Form("other"),
 ) -> Document:
-    return await service.upload_document(road_id=road_id, file=file, title=title, doc_type=doc_type)
+    return await service.upload_document(
+        road_id=road_id,
+        file=file,
+        title=title,
+        doc_type=doc_type,
+        auth_header=request.headers.get("Authorization"),
+    )
 
 
 @router.get("/documents/{doc_id}/download")
@@ -44,5 +51,12 @@ async def download_document(doc_id: uuid.UUID, service: ServiceDep):
     status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[RequireAdmin],
 )
-async def delete_document(doc_id: uuid.UUID, service: ServiceDep) -> None:
-    await service.delete_document(doc_id)
+async def delete_document(
+    doc_id: uuid.UUID,
+    request: Request,
+    service: ServiceDep,
+) -> None:
+    await service.delete_document(
+        doc_id=doc_id,
+        auth_header=request.headers.get("Authorization"),
+    )

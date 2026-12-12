@@ -36,7 +36,7 @@ async def embed_texts(texts: list[str], is_query: bool = False) -> list[list[flo
 
     def _encode() -> list[list[float]]:
         embedder = _get_embedder()
-        return [vec.tolist() for vec in embedder.embed(prepared)]
+        return [vec.tolist() for vec in embedder.embed(prepared, batch_size=16)]
 
     return await asyncio.to_thread(_encode)
 

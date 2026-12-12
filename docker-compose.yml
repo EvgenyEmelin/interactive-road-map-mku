@@ -9,10 +9,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-road}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-road}
       POSTGRES_DB: ${POSTGRES_DB:-road_atlas}
-    ports: ["127.0.0.1:5432:5432"]
-    volumes: ["pgdata:/var/lib/postgresql/data"]
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['pgdata:/var/lib/postgresql/data']
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-road} -d ${POSTGRES_DB:-road_atlas}"]
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-road} -d ${POSTGRES_DB:-road_atlas}']
       interval: 5s
       timeout: 3s
       retries: 20
@@ -25,10 +25,10 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio12345}
-    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
-    volumes: ["miniodata:/data"]
+    ports: ['127.0.0.1:9000:9000', '127.0.0.1:9001:9001']
+    volumes: ['miniodata:/data']
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/minio/health/live || exit 1"]
+      test: ['CMD-SHELL', 'curl -fsS http://localhost:9000/minio/health/live || exit 1']
       interval: 10s
       timeout: 3s
       retries: 20
@@ -42,10 +42,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    ports: ["8001:8000"]
+    ports: ['8001:8000']
     environment:
       JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_SUPER_SECRET_KEY_32_CHARS_MIN}
-    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    command: ['sh', '-c', 'alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000']
 
   infrastructure:
     build:
@@ -58,10 +58,10 @@ services:
         condition: service_healthy
       roads:
         condition: service_started
-    ports: ["8002:8000"]
+    ports: ['8002:8000']
     environment:
       JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_SUPER_SECRET_KEY_32_CHARS_MIN}
-    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    command: ['sh', '-c', 'alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000']
 
   documents:
     build:
@@ -76,10 +76,10 @@ services:
         condition: service_healthy
       roads:
         condition: service_started
-    ports: ["8003:8000"]
+    ports: ['8003:8000']
     environment:
       JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_SUPER_SECRET_KEY_32_CHARS_MIN}
-    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    command: ['sh', '-c', 'alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000']
 
   auth:
     build:
@@ -91,7 +91,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_SUPER_SECRET_KEY_32_CHARS_MIN}
       FIRST_ADMIN_EMAIL: ${FIRST_ADMIN_EMAIL:-admin@roadatlas.local}
       FIRST_ADMIN_PASSWORD: ${FIRST_ADMIN_PASSWORD:-admin12345}
-    ports: ["8004:8000"]
+    ports: ['8004:8000']
     depends_on:
       postgres:
         condition: service_healthy
@@ -103,10 +103,13 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-road}:${POSTGRES_PASSWORD:-road}@postgres:5432/${POSTGRES_DB:-road_atlas}
+      JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_SUPER_SECRET_KEY_32_CHARS_MIN}
       GIGACHAT_CREDENTIALS: ${GIGACHAT_CREDENTIALS:-}
       GIGACHAT_SCOPE: ${GIGACHAT_SCOPE:-GIGACHAT_API_PERS}
       GIGACHAT_VERIFY_SSL_CERTS: ${GIGACHAT_VERIFY_SSL_CERTS:-false}
-    ports: ["8005:8000"]
+      FASTEMBED_CACHE_PATH: /tmp/fastembed_cache
+    volumes: ['assistant_cache:/tmp/fastembed_cache']
+    ports: ['8005:8000']
     depends_on:
       postgres:
         condition: service_healthy
@@ -117,9 +120,10 @@ services:
       args:
         VITE_API_BASE: /api
     restart: unless-stopped
-    ports: ["5173:80"]
+    ports: ['5173:80']
     depends_on: [roads, infrastructure, documents, auth, assistant]
 
 volumes:
   pgdata:
   miniodata:
+  assistant_cache:

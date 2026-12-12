@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import io
 import uuid
 from typing import Annotated
 from urllib.parse import quote
@@ -11,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shared.db import get_session
 from shared.errors import BadRequest, NotFound
 
-from .clients import RoadsClient
+from .clients import AssistantClient, RoadsClient
 from .config import settings
 from .models import Document
 from .repository import DocumentRepository
@@ -19,6 +20,7 @@ from .storage import get_object, put_object, remove_object
 
 PDF_MAGIC = b"%PDF-"
 roads_client = RoadsClient()
+assistant_client = AssistantClient()
 
 
 def _safe_filename(name: str) -> str:
@@ -53,6 +55,7 @@ class DocumentService:
         file: UploadFile,
         title: str,
         doc_type: str,
+        auth_header: str | None = None,
     ) -> Document:
         if not await roads_client.exists(road_id):
             raise BadRequest(f"Дорога {road_id} не существует")
@@ -75,14 +78,16 @@ class DocumentService:
         if size > settings.max_upload_bytes:
             raise BadRequest(f"Файл больше {settings.max_upload_bytes} байт")
 
+        pdf_bytes = await file.read()
         filename = _safe_filename(file.filename or "document.pdf")
         key = f"road_documents/{road_id}/{uuid.uuid4()}.pdf"
 
-        await put_object(key, file.file, length=size, content_type="application/pdf")
+        await put_object(key, io.BytesIO(pdf_bytes), length=size, content_type="application/pdf")
 
+        doc_title = title.strip() or filename
         doc = Document(
             road_id=road_id,
-            title=title.strip() or filename,
+            title=doc_title,
             filename=filename,
             content_type="application/pdf",
             size_bytes=size,
@@ -91,10 +96,23 @@ class DocumentService:
             checksum_sha256=sha,
         )
         try:
-            return await self.repo.create(doc)
+            created = await self.repo.create(doc)
         except Exception:
             await remove_object(key)
             raise
+
+        # Фоновая индексация PDF в RAG-ассистенте
+        asyncio.create_task(
+            assistant_client.index_pdf(
+                document_id=created.id,
+                road_id=road_id,
+                title=doc_title,
+                filename=filename,
+                pdf_bytes=pdf_bytes,
+                auth_header=auth_header,
+            )
+        )
+        return created
 
     async def build_download_response(self, doc_id: uuid.UUID) -> StreamingResponse:
         doc = await self.repo.get_by_id(doc_id)
@@ -120,13 +138,18 @@ class DocumentService:
         }
         return StreamingResponse(iter_chunks(), media_type=doc.content_type, headers=headers)
 
-    async def delete_document(self, doc_id: uuid.UUID) -> None:
+    async def delete_document(
+        self, doc_id: uuid.UUID, auth_header: str | None = None
+    ) -> None:
         doc = await self.repo.get_by_id(doc_id)
         if doc is None:
             raise NotFound("Документ")
         key = doc.storage_key
         await self.repo.delete(doc)
         await remove_object(key)
+        asyncio.create_task(
+            assistant_client.delete_document(document_id=doc_id, auth_header=auth_header)
+        )
 
 
 def get_document_service(db: Annotated[AsyncSession, Depends(get_session)]) -> DocumentService:

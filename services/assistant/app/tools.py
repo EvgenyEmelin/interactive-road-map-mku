@@ -77,7 +77,8 @@ async def search_gost_and_docs(query: str, road_id: str | None = None) -> str:
 
 @tool
 async def get_uds_summary() -> str:
-    """Получить живую сводную статистику по всем дорогам, пешеходным переходам и светофорам на карте."""
+    """Получить живую сводную статистику по всем дорогам,
+    пешеходным переходам и светофорам на карте."""
     ctx = request_ctx_var.get()
     headers = {"Authorization": ctx.auth_header} if ctx.auth_header else {}
 

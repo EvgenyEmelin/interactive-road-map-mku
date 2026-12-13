@@ -167,10 +167,19 @@ export const api = {
   },
 
   assistant: {
-    chat: (query: string, roadId?: string | null, topK = 5) =>
+    chat: (query: string, sessionId: string, roadId?: string | null, topK = 5) =>
       http<AssistantChatResponse>('/assistant/chat', {
         method: 'POST',
-        body: JSON.stringify({ query, road_id: roadId || null, top_k: topK }),
+        body: JSON.stringify({
+          query,
+          session_id: sessionId,
+          road_id: roadId || null,
+          top_k: topK,
+        }),
+      }),
+    clearSession: (sessionId: string) =>
+      http<{ status: string }>(`/assistant/chat/${encodeURIComponent(sessionId)}`, {
+        method: 'DELETE',
       }),
     listDocuments: () => http<IndexedDocumentInfo[]>('/assistant/documents'),
     uploadGost: (file: File, title: string, documentId?: string) => {

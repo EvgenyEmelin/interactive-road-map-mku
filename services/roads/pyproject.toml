@@ -26,3 +26,7 @@ dev = [
 
 [tool.uv.sources]
 road-atlas-shared = { workspace = true }
+
+[tool.uv]
+package = false
+

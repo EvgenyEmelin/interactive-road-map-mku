@@ -27,7 +27,7 @@ COPY shared/shared shared/shared
 
 RUN uv sync --frozen --no-dev --package assistant-service
 RUN uv sync --frozen --no-dev --package assistant-service && \
-    uv pip install --system --no-cache fastembed
+    uv pip install --system --no-cache fastembed langchain-gigachat langgraph
 
 
 ### --- runtime stage ---

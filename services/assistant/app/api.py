@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -6,24 +6,16 @@ from shared.auth import RequireAdmin, RequireEditor
 from shared.db import get_session
 
 from .chunker import split_pdf_into_chunks
-from .gigachat_client import embed_texts, generate_answer
+from .gigachat_client import clear_session_memory, embed_texts, run_agent_chat
 from .models import DocumentChunk
 from .schemas import (
     ChatRequest,
     ChatResponse,
     IndexedDocumentInfo,
     IngestTextRequest,
-    SourceChunk,
 )
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
-
-SYSTEM_PROMPT = """Ты — ИИ-ассистент инженера по организации дорожного движения (ОДД) в системе Road Atlas.
-Отвечай на вопросы строго на основании приведённых ниже фрагментов нормативных документов (ГОСТ) и проектной документации (ПОДД).
-Правила:
-1. Обязательно указывай источник и номер страницы в квадратных скобках, например: [ГОСТ Р 52289-2019, стр. 14].
-2. Если в приведённых фрагментах нет точного ответа на вопрос, честно скажи об этом и не выдумывай нормативы.
-3. Отвечай чётко, структурированно, профессиональным инженерным языком."""
 
 
 @router.post("/ingest/pdf", dependencies=[RequireEditor])
@@ -162,52 +154,20 @@ async def delete_indexed_document(
 @router.post("/chat", response_model=ChatResponse)
 async def chat_with_assistant(
     payload: ChatRequest,
+    request: Request,
     db: AsyncSession = Depends(get_session),
 ) -> ChatResponse:
-    query_vec = (await embed_texts([payload.query], is_query=True))[0]
-    distance_col = DocumentChunk.embedding.cosine_distance(query_vec).label("distance")
-
-    stmt = select(DocumentChunk, distance_col)
-    if payload.road_id:
-        stmt = stmt.where(
-            (DocumentChunk.source_type == "gost") | (DocumentChunk.road_id == payload.road_id)
-        )
-    stmt = stmt.order_by(distance_col.asc()).limit(payload.top_k)
-
-    rows = (await db.execute(stmt)).all()
-
-    if not rows:
-        return ChatResponse(
-            answer="В базе знаний пока нет загруженных ГОСТов или проектной документации. Загрузите PDF-документы, чтобы я мог отвечать по ним.",
-            sources=[],
-        )
-
-    sources: list[SourceChunk] = []
-    context_blocks: list[str] = []
-
-    for chunk, dist in rows:
-        similarity = round(max(0.0, 1.0 - float(dist)), 4)
-        sources.append(
-            SourceChunk(
-                document_id=chunk.document_id,
-                title=chunk.title,
-                source_type=chunk.source_type,
-                road_id=chunk.road_id,
-                page_num=chunk.page_num,
-                chunk_index=chunk.chunk_index,
-                content=chunk.content[:300],
-                score=similarity,
-            )
-        )
-        context_blocks.append(
-            f"--- Источник: {chunk.title} (стр. {chunk.page_num}) ---\n{chunk.content}"
-        )
-
-    user_prompt = (
-        f"Контекст из базы документов:\n\n"
-        f"{chr(10).join(context_blocks)}\n\n"
-        f"Вопрос инженера: {payload.query}"
+    answer, sources = await run_agent_chat(
+        session_id=payload.session_id,
+        user_query=payload.query,
+        road_id=payload.road_id,
+        db=db,
+        auth_header=request.headers.get("Authorization"),
     )
-
-    answer = await generate_answer(SYSTEM_PROMPT, user_prompt)
     return ChatResponse(answer=answer, sources=sources)
+
+
+@router.delete("/chat/{session_id}")
+async def reset_chat_session(session_id: str) -> dict:
+    clear_session_memory(session_id)
+    return {"status": "cleared", "session_id": session_id}

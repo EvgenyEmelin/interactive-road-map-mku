@@ -13,6 +13,7 @@ class ChatRequest(BaseModel):
     query: str = Field(..., min_length=1)
     road_id: str | None = Field(default=None, description="ID выбранной на карте дороги")
     top_k: int = Field(default=5, ge=1, le=12)
+    session_id: str = Field(default="default")
 
 
 class SourceChunk(BaseModel):

@@ -1909,6 +1909,8 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "gigachat" },
+    { name = "pgvector" },
+    { name = "road-atlas-shared" },
 ]
 
 [package.dev-dependencies]
@@ -1920,7 +1922,11 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "gigachat", specifier = ">=0.2.4" }]
+requires-dist = [
+    { name = "gigachat", specifier = ">=0.2.4" },
+    { name = "pgvector", specifier = ">=0.5.1" },
+    { name = "road-atlas-shared", editable = "shared" },
+]
 
 [package.metadata.requires-dev]
 dev = [

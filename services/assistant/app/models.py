@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import DateTime, Integer, String, Text, func
+from sqlalchemy import DateTime, Index, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from shared.db import Base
@@ -11,6 +11,13 @@ from .config import settings
 
 class DocumentChunk(Base):
     __tablename__ = "assistant_document_chunks"
+    __table_args__ = (
+    Index(
+        "idx_chunks",
+        "embedding",
+        postgresql_using = "hnsw",
+        postgresql_ops = {"embedding": "vector_cosine_ops"}
+    ),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     # "gost" — нормативный документ, "road_doc" — документ дороги (ПОДД, паспорт и т.д.)

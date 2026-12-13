@@ -4,6 +4,8 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "gigachat>=0.2.4",
+    "pgvector>=0.5.1",
+    "road-atlas-shared",
 ]
 
 [dependency-groups]
@@ -23,6 +25,9 @@ members = [
     "services/roads",
     "services/assistant",
 ]
+
+[tool.uv.sources]
+road-atlas-shared = { workspace = true, editable = true }
 
 
 [tool.ruff]

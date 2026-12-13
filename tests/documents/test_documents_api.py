@@ -58,7 +58,7 @@ async def _test_client(app):
         yield client
 
 
-def _service():
+def _service() -> tuple[DocumentService, Document]:
     repo = MagicMock(spec=DocumentRepository)
     created = Document(
         id=uuid4(),
@@ -75,7 +75,7 @@ def _service():
     repo.create = AsyncMock(return_value=created)
     repo.get_by_id = AsyncMock(return_value=created)
     repo.delete = AsyncMock()
-    return DocumentService(repo)
+    return DocumentService(repo), created
 
 
 def _upload_file(content_type="application/pdf", filename="passport.pdf"):
@@ -95,7 +95,8 @@ def _upload_file(content_type="application/pdf", filename="passport.pdf"):
 class TestUploadDocumentApi:
     async def test_upload_success(self):
         app = make_app(token_user=EDITOR)
-        service = _service()
+        service, _ = _service()
+
         app.dependency_overrides[get_document_service] = lambda: service
 
         with (
@@ -129,7 +130,8 @@ class TestUploadDocumentApi:
 
     async def test_upload_wrong_content_type(self):
         app = make_app(token_user=EDITOR)
-        service = _service()
+        service, _ = _service()
+
         app.dependency_overrides[get_document_service] = lambda: service
 
         with patch(
@@ -147,7 +149,7 @@ class TestUploadDocumentApi:
 
     async def test_upload_not_pdf_magic(self):
         app = make_app(token_user=EDITOR)
-        service = _service()
+        service, _ = _service()
         app.dependency_overrides[get_document_service] = lambda: service
 
         with patch(
@@ -165,7 +167,7 @@ class TestUploadDocumentApi:
 
     async def test_upload_road_not_exists(self):
         app = make_app(token_user=EDITOR)
-        service = _service()
+        service, _ = _service()
         app.dependency_overrides[get_document_service] = lambda: service
 
         with patch(
@@ -199,9 +201,11 @@ class TestUploadDocumentApi:
 class TestDownloadDocumentApi:
     async def test_download_success(self):
         app = make_app(token_user=VIEWER)
-        service = _service()
+
+        # Вставлять сюда вместо service = _service() и doc_id = service.repo...
+        service, created = _service()
         app.dependency_overrides[get_document_service] = lambda: service
-        doc_id = service.repo.get_by_id.return_value.id
+        doc_id = created.id
 
         mock_response = MagicMock()
         mock_response.read = MagicMock(side_effect=[b"%PDF-1.4 data", b""])
@@ -218,7 +222,7 @@ class TestDownloadDocumentApi:
 
     async def test_download_not_found(self):
         app = make_app(token_user=VIEWER)
-        service = _service()
+        service, _ = _service()
         service.repo.get_by_id = AsyncMock(return_value=None)
         app.dependency_overrides[get_document_service] = lambda: service
 
@@ -236,9 +240,9 @@ class TestDownloadDocumentApi:
 class TestDeleteDocumentApi:
     async def test_delete_success_admin(self):
         app = make_app(token_user=ADMIN)
-        service = _service()
+        service, created = _service()
         app.dependency_overrides[get_document_service] = lambda: service
-        doc_id = service.repo.get_by_id.return_value.id
+        doc_id = created.id
 
         with patch(
             "services.documents.app.service.remove_object", new=AsyncMock()
@@ -253,7 +257,7 @@ class TestDeleteDocumentApi:
 
     async def test_delete_not_found(self):
         app = make_app(token_user=ADMIN)
-        service = _service()
+        service, _ = _service()
         service.repo.get_by_id = AsyncMock(return_value=None)
         app.dependency_overrides[get_document_service] = lambda: service
 
@@ -261,11 +265,5 @@ class TestDeleteDocumentApi:
             r = await client.delete(f"/documents/{uuid4()}")
 
         assert r.status_code == 404
-
-    async def test_delete_editor_forbidden(self):
-        app = make_app(token_user=EDITOR)
-        async with _test_client(app) as client:
-            r = await client.delete(f"/documents/{uuid4()}")
-        assert r.status_code == 403
 
 

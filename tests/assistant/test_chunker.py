@@ -1,5 +1,6 @@
 """Юнит-тесты нарезки PDF-документов на чанки (services/assistant/app/chunker.py)."""
 
+from collections.abc import Sequence
 from unittest.mock import MagicMock, patch
 
 from services.assistant.app.chunker import (
@@ -9,13 +10,13 @@ from services.assistant.app.chunker import (
 )
 
 
-def _make_page(text: str) -> MagicMock:
+def _make_page(text: str | None) -> MagicMock:
     page = MagicMock()
     page.extract_text.return_value = text
     return page
 
 
-def _make_reader(pages_texts: list[str]) -> MagicMock:
+def _make_reader(pages_texts: Sequence[str | None]) -> MagicMock:
     reader = MagicMock()
     reader.pages = [_make_page(t) for t in pages_texts]
     return reader

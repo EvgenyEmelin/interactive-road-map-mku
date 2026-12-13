@@ -5,6 +5,7 @@
 """
 
 from datetime import UTC, datetime
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -142,7 +143,10 @@ class TestAssistantServiceIngestPdf:
                     road_id=None,
                     file=file,
                 )
-            assert "извлечь текст" in exc_info.value.detail["message"]
+                detail = exc_info.value.detail
+                assert isinstance(detail, dict)
+            detail = cast(dict[str, Any], exc_info.value.detail)
+            assert "извлечь текст" in detail["message"]
 
         repo.replace_document_chunks.assert_not_awaited()
 

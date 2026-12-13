@@ -46,18 +46,36 @@ async def ingest_pdf(
             detail="Не удалось извлечь текст из PDF (возможно, это скан без текстового слоя)",
         )
 
-    await db.execute(delete(DocumentChunk).where(DocumentChunk.document_id == document_id))
+    clean_doc_id = (
+        document_id.strip()
+        if document_id and document_id.strip() and document_id.strip() != "string"
+        else f"{source_type}-{file.filename}"
+    )
+    clean_title = (
+        title.strip()
+        if title and title.strip() and title.strip() not in ("string", "Документ")
+        else file.filename
+    )
+    clean_road_id = (
+        road_id.strip()
+        if source_type != "gost"
+        and road_id
+        and road_id.strip()
+        and road_id.strip() != "string"
+        else None
+    )
+
+    await db.execute(delete(DocumentChunk).where(DocumentChunk.document_id == clean_doc_id))
 
     vectors = await embed_texts([c.content for c in chunks], is_query=False)
-    clean_road_id = road_id.strip() if road_id and road_id.strip() else None
 
     for chunk, vec in zip(chunks, vectors, strict=True):
         db.add(
             DocumentChunk(
                 source_type=source_type,
-                document_id=document_id,
+                document_id=clean_doc_id,
                 road_id=clean_road_id,
-                title=title.strip() or file.filename,
+                title=clean_title,
                 page_num=chunk.page_num,
                 chunk_index=chunk.chunk_index,
                 content=chunk.content,
@@ -68,8 +86,8 @@ async def ingest_pdf(
     await db.commit()
     return {
         "status": "indexed",
-        "document_id": document_id,
-        "title": title,
+        "document_id": clean_doc_id,
+        "title": clean_title,
         "chunks_count": len(chunks),
     }
 

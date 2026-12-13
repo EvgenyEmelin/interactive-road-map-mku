@@ -6,11 +6,10 @@ from dataclasses import dataclass
 
 import httpx
 from langchain_core.tools import tool
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from .gigachat_client import embed_texts
 from .models import DocumentChunk
+from .repository import AssistantRepository
 from .schemas import SourceChunk
 
 ROADS_URL = os.getenv("ROADS_SERVICE_URL", "http://roads:8000").rstrip("/")
@@ -19,7 +18,7 @@ INFRA_URL = os.getenv("INFRASTRUCTURE_SERVICE_URL", "http://infrastructure:8000"
 
 @dataclass
 class AgentRequestContext:
-    db: AsyncSession
+    repo: AssistantRepository
     auth_header: str | None
     collected_sources: list[SourceChunk]
 
@@ -33,16 +32,8 @@ async def search_gost_and_docs(query: str, road_id: str | None = None) -> str:
     Аргумент query — поисковый запрос, road_id — опциональный ID выбранной на карте дороги."""
     ctx = request_ctx_var.get()
     query_vec = (await embed_texts([query], is_query=True))[0]
-    distance_col = DocumentChunk.embedding.cosine_distance(query_vec).label("distance")
+    rows = await ctx.repo.search_similar_chunks(query_vec=query_vec, road_id=road_id, limit=5)
 
-    stmt = select(DocumentChunk, distance_col)
-    if road_id:
-        stmt = stmt.where(
-            (DocumentChunk.source_type == "gost") | (DocumentChunk.road_id == road_id)
-        )
-    stmt = stmt.order_by(distance_col.asc()).limit(5)
-
-    rows = (await ctx.db.execute(stmt)).all()
     if not rows:
         return json.dumps(
             {"found": 0, "message": "Подходящие фрагменты в ГОСТах и ПОДД не найдены."},
@@ -51,7 +42,7 @@ async def search_gost_and_docs(query: str, road_id: str | None = None) -> str:
 
     snippets = []
     for chunk, dist in rows:
-        similarity = round(max(0.0, 1.0 - float(dist)), 4)
+        similarity = round(max(0.0, 1.0 - dist), 4)
         ctx.collected_sources.append(
             SourceChunk(
                 document_id=chunk.document_id,

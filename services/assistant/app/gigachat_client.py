@@ -7,9 +7,9 @@ from langchain_core.messages import HumanMessage
 from langchain_gigachat import GigaChat as LangChainGigaChat
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.prebuilt import create_react_agent
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import settings
+from .repository import AssistantRepository
 from .schemas import SourceChunk
 
 logger = logging.getLogger(__name__)
@@ -79,7 +79,7 @@ async def run_agent_chat(
     session_id: str,
     user_query: str,
     road_id: str | None,
-    db: AsyncSession,
+    repo: AssistantRepository,
     auth_header: str | None,
 ) -> tuple[str, list[SourceChunk]]:
     from .tools import AgentRequestContext, request_ctx_var
@@ -87,7 +87,7 @@ async def run_agent_chat(
     collected_sources: list[SourceChunk] = []
     token = request_ctx_var.set(
         AgentRequestContext(
-            db=db,
+            repo=repo,
             auth_header=auth_header,
             collected_sources=collected_sources,
         )

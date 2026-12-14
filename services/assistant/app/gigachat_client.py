@@ -10,7 +10,7 @@ from langgraph.prebuilt import create_react_agent
 
 from .config import settings
 from .repository import AssistantRepository
-from .schemas import SourceChunk
+from .schemas import AgentStructuredOutput, SourceChunk
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +71,7 @@ def _get_agent():
         tools=ALL_TOOLS,
         prompt=AGENT_SYSTEM_PROMPT,
         checkpointer=_checkpointer,
+        response_format=AgentStructuredOutput
     )
 
 
@@ -81,7 +82,7 @@ async def run_agent_chat(
     road_id: str | None,
     repo: AssistantRepository,
     auth_header: str | None,
-) -> tuple[str, list[SourceChunk]]:
+) -> tuple[str, AgentStructuredOutput | None, list[SourceChunk]]:
     from .tools import AgentRequestContext, request_ctx_var
 
     collected_sources: list[SourceChunk] = []
@@ -103,9 +104,13 @@ async def run_agent_chat(
             {"messages": [HumanMessage(content=user_content)]},
             config={"configurable": {"thread_id": session_id}},
         )
+        structured: AgentStructuredOutput | None = result.get("structured_response")
+        if structured is not None:
+            return structured.answer, structured, collected_sources
+
         last_msg = result["messages"][-1]
         answer = last_msg.content if isinstance(last_msg.content, str) else str(last_msg.content)
-        return answer, collected_sources
+        return answer, None, collected_sources
     finally:
         request_ctx_var.reset(token)
 

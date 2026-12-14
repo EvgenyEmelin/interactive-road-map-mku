@@ -276,7 +276,7 @@ class TestAssistantServiceChat:
 
         with patch(
             "services.assistant.app.service.run_agent_chat",
-            new=AsyncMock(return_value=(expected_answer, expected_sources)),
+            new=AsyncMock(return_value=(expected_answer,None, expected_sources)),
         ) as mocked_agent:
             result = await service.chat(payload, auth_header="Bearer token")
 

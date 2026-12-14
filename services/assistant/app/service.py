@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,7 +10,13 @@ from .chunker import split_pdf_into_chunks
 from .gigachat_client import clear_session_memory, embed_texts, run_agent_chat
 from .models import DocumentChunk
 from .repository import AssistantRepository
-from .schemas import ChatRequest, ChatResponse, IndexedDocumentInfo, IngestTextRequest
+from .schemas import (
+    AgentStructuredOutput,
+    ChatRequest,
+    ChatResponse,
+    IndexedDocumentInfo,
+    IngestTextRequest,
+)
 
 
 class AssistantService:
@@ -99,14 +105,18 @@ class AssistantService:
         return {"status": "deleted", "document_id": document_id, "deleted_chunks": deleted}
 
     async def chat(self, payload: ChatRequest, auth_header: str | None) -> ChatResponse:
-        answer, sources = await run_agent_chat(
-            session_id=payload.session_id,
-            user_query=payload.query,
-            road_id=payload.road_id,
-            repo=self.repo,
-            auth_header=auth_header,
+        answer: str
+        structured: AgentStructuredOutput | None
+        sources: list[Any]
+
+        answer, structured, sources = await run_agent_chat(
+           session_id=payload.session_id,
+           user_query=payload.query,
+           road_id=payload.road_id,
+           repo=self.repo,
+           auth_header=auth_header,
         )
-        return ChatResponse(answer=answer, sources=sources)
+        return ChatResponse(answer=answer, structured=structured, sources=sources)
 
     def reset_session(self, session_id: str) -> dict:
         clear_session_memory(session_id)

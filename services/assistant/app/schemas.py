@@ -15,6 +15,21 @@ class ChatRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=12)
     session_id: str = Field(default="default")
 
+class AgentStructuredOutput(BaseModel):
+    """Структурированный ответ ИИ-ассистента инженера ОДД."""
+
+    answer: str = Field(
+        ...,
+        description="Основной связный ответ пользователю на русском языке",
+    )
+    norm_preferences: list[str] = Field(
+        default_factory=list,
+        description="Ссылки на пункты ГОСТ, ОДМ, СП или ПОДД, если применимо (например: 'ГОСТ Р 52289-2019, п. 7.3.8, стр. 59')",
+    )
+    recommendations: list[str] = Field(
+        default_factory=list,
+        description="Конкретные инженерные рекомендации по организации дорожного движения (если применимо)",
+    )
 
 class SourceChunk(BaseModel):
     document_id: str
@@ -29,6 +44,7 @@ class SourceChunk(BaseModel):
 
 class ChatResponse(BaseModel):
     answer: str
+    structured: AgentStructuredOutput | None = None
     sources: list[SourceChunk]
 
 

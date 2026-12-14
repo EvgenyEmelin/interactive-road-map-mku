@@ -223,7 +223,7 @@ class TrafficLightRepository:
         secondary_road_id: uuid.UUID | None = None,
     ) -> TrafficLightRead:
         geom = shape(body.geometry.model_dump())
-        data = body.model_dump(exclude={"geometry", "road_id"})
+        data = body.model_dump(exclude={"geometry", "road_id", "secondary_road_id"})
         tl = TrafficLight(
             road_id=resolved_road_id,
             secondary_road_id=secondary_road_id,

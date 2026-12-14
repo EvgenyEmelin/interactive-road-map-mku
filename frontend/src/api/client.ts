@@ -185,6 +185,68 @@ export const api = {
           top_k: topK,
         }),
       }),
+    chatStream: async (
+      params: { query: string; sessionId: string; roadId?: string | null; topK?: number },
+      handlers: {
+        onStatus?: (text: string) => void
+        onToken?: (text: string) => void
+        onDone?: (res: AssistantChatResponse) => void
+        onError?: (message: string) => void
+      }
+    ) => {
+      const token = tokenStorage.get()
+      const res = await fetch(`${BASE}/assistant/chat/stream`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          query: params.query,
+          session_id: params.sessionId,
+          road_id: params.roadId || null,
+          top_k: params.topK ?? 5,
+        }),
+      })
+
+      if (res.status === 401) {
+        tokenStorage.clear()
+        window.dispatchEvent(new Event('auth:unauthorized'))
+      }
+
+      if (!res.ok || !res.body) {
+        const text = await res.text().catch(() => '')
+        throw new Error(`${res.status} ${res.statusText}${text ? ` — ${text.slice(0, 300)}` : ''}`)
+      }
+
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder('utf-8')
+      let buffer = ''
+
+      while (true) {
+        const { value, done } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+
+        const blocks = buffer.split('\n\n')
+        buffer = blocks.pop() ?? ''
+
+        for (const block of blocks) {
+          let eventName = 'message'
+          let dataLine = ''
+          for (const line of block.split('\n')) {
+            if (line.startsWith('event:')) eventName = line.slice(6).trim()
+            else if (line.startsWith('data:')) dataLine += line.slice(5).trim()
+          }
+          if (!dataLine) continue
+          const parsed = JSON.parse(dataLine)
+          if (eventName === 'status') handlers.onStatus?.(parsed.text)
+          else if (eventName === 'token') handlers.onToken?.(parsed.text)
+          else if (eventName === 'done') handlers.onDone?.(parsed as AssistantChatResponse)
+          else if (eventName === 'error') handlers.onError?.(parsed.message)
+        }
+      }
+    },
     clearSession: (sessionId: string) =>
       http<{ status: string }>(`/assistant/chat/${encodeURIComponent(sessionId)}`, {
         method: 'DELETE',

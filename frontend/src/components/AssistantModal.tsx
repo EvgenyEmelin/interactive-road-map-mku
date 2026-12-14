@@ -10,8 +10,8 @@ interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
   text: string
-  sources?: AssistantSource[]
   structured?: AgentStructuredOutput | null
+  sources?: AssistantSource[]
 }
 
 const SAMPLE_QUESTIONS = [
@@ -48,6 +48,7 @@ export default function AssistantModal({ onClose }: Props) {
   const [useRoadContext, setUseRoadContext] = useState(true)
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
+  const [statusText, setStatusText] = useState<string>('')
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MSG])
 
   const [docs, setDocs] = useState<IndexedDocumentInfo[]>([])
@@ -68,7 +69,7 @@ export default function AssistantModal({ onClose }: Props) {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, sending])
+  }, [messages, statusText])
 
   const loadDocs = async () => {
     setDocsLoading(true)
@@ -97,34 +98,62 @@ export default function AssistantModal({ onClose }: Props) {
       role: 'user',
       text: q,
     }
-    setMessages(prev => [...prev, userMsg])
+    const botId = `a-${Date.now() + 1}`
+
+    setMessages(prev => [...prev, userMsg, { id: botId, role: 'assistant', text: '' }])
     if (!rawText) setInput('')
     setSending(true)
+    setStatusText('Подключаюсь к агенту…')
 
     try {
       const roadIdToSend = selectedRoad && useRoadContext ? selectedRoad.id : null
-      const res = await api.assistant.chat(q, sessionId, roadIdToSend, 5)
-      setMessages(prev => [
-        ...prev,
+
+      await api.assistant.chatStream(
+        { query: q, sessionId, roadId: roadIdToSend, topK: 5 },
         {
-          id: `a-${Date.now()}`,
-          role: 'assistant',
-          text: res.answer,
-          structured: res.structured,
-          sources: res.sources,
-        },
-      ])
+          onStatus: text => {
+            setStatusText(text)
+          },
+          onToken: token => {
+            setStatusText('')
+            setMessages(prev => prev.map(m => (m.id === botId ? { ...m, text: m.text + token } : m)))
+          },
+          onDone: res => {
+            setStatusText('')
+            setMessages(prev =>
+              prev.map(m =>
+                m.id === botId ?
+                  {
+                    ...m,
+                    text: res.answer || m.text,
+                    structured: res.structured,
+                    sources: res.sources,
+                  }
+                : m
+              )
+            )
+          },
+          onError: errMsg => {
+            setStatusText('')
+            setMessages(prev => prev.map(m => (m.id === botId ? { ...m, text: `Ошибка: ${errMsg}` } : m)))
+          },
+        }
+      )
     } catch (e) {
-      setMessages(prev => [
-        ...prev,
-        {
-          id: `err-${Date.now()}`,
-          role: 'assistant',
-          text: `Не удалось получить ответ: ${e instanceof Error ? e.message : String(e)}`,
-        },
-      ])
+      setStatusText('')
+      setMessages(prev =>
+        prev.map(m =>
+          m.id === botId ?
+            {
+              ...m,
+              text: `Не удалось получить ответ: ${e instanceof Error ? e.message : String(e)}`,
+            }
+          : m
+        )
+      )
     } finally {
       setSending(false)
+      setStatusText('')
     }
   }
 
@@ -225,80 +254,92 @@ export default function AssistantModal({ onClose }: Props) {
             )}
 
             <div className='ai-messages'>
-              {messages.map(m => (
-                <div key={m.id} className={m.role === 'user' ? 'ai-msg ai-msg-user' : 'ai-msg ai-msg-bot'}>
-                  <div className='ai-msg-text'>{m.text}</div>
+              {messages.map((m, idx) => {
+                const isLastBotStreaming = sending && m.role === 'assistant' && idx === messages.length - 1
 
-                  {m.structured && (
-                    <div className='ai-structured'>
-                      {(m.structured.norm_references ?? []).length > 0 && (
-                        <div className='ai-struct-block'>
-                          <div className='ai-struct-title'>⚖️ Нормативная база</div>
-                          <ul>
-                            {m.structured.norm_references.map((item, i) => (
-                              <li key={i}>{item}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      {(m.structured.findings ?? []).length > 0 && (
-                        <div className='ai-struct-block'>
-                          <div className='ai-struct-title'>📊 Ключевые факты</div>
-                          <ul>
-                            {m.structured.findings.map((item, i) => (
-                              <li key={i}>{item}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      {(m.structured.recommendations ?? []).length > 0 && (
-                        <div className='ai-struct-block ai-struct-rec'>
-                          <div className='ai-struct-title'>✅ Рекомендации ОДД</div>
-                          <ul>
-                            {m.structured.recommendations.map((item, i) => (
-                              <li key={i}>{item}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                return (
+                  <div key={m.id} className={m.role === 'user' ? 'ai-msg ai-msg-user' : 'ai-msg ai-msg-bot'}>
+                    {isLastBotStreaming && statusText && (
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          color: 'var(--primary)',
+                          fontWeight: 500,
+                          marginBottom: m.text ? '6px' : 0,
+                        }}
+                      >
+                        ⏳ {statusText}
+                      </div>
+                    )}
 
-                  {m.sources && m.sources.length > 0 && (
-                    <div className='ai-sources'>
-                      <div className='ai-sources-label'>Источники:</div>
-                      {m.sources.map((src, idx) => (
-                        <div key={`${src.document_id}-${src.chunk_index}-${idx}`} className='ai-source-chip'>
-                          <div className='ai-source-head'>
-                            <span>
-                              {src.source_type === 'gost' ? '📘' : '📄'} <strong>{src.title}</strong> · стр.{' '}
-                              {src.page_num} ({Math.round(src.score * 100)}%)
-                            </span>
-                            {src.road_id && (
-                              <button
-                                type='button'
-                                className='ai-jump-btn'
-                                onClick={() => src.road_id && handleJumpToRoad(src.road_id)}
-                              >
-                                На карту →
-                              </button>
-                            )}
+                    {m.text && <div className='ai-msg-text'>{m.text}</div>}
+
+                    {m.structured && (
+                      <div className='ai-structured'>
+                        {m.structured.norm_references.length > 0 && (
+                          <div className='ai-struct-block'>
+                            <div className='ai-struct-title'>⚖️ Нормативная база</div>
+                            <ul>
+                              {m.structured.norm_references.map((item, i) => (
+                                <li key={i}>{item}</li>
+                              ))}
+                            </ul>
                           </div>
-                          <div className='ai-source-snippet'>«{src.content}…»</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
+                        )}
 
-              {sending && (
-                <div className='ai-msg ai-msg-bot'>
-                  <div className='ai-msg-text' style={{ color: 'var(--muted)' }}>
-                    Агент думает и проверяет инструменты…
+                        {m.structured.findings.length > 0 && (
+                          <div className='ai-struct-block'>
+                            <div className='ai-struct-title'>📊 Ключевые факты</div>
+                            <ul>
+                              {m.structured.findings.map((item, i) => (
+                                <li key={i}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {m.structured.recommendations.length > 0 && (
+                          <div className='ai-struct-block'>
+                            <div className='ai-struct-title'>✅ Рекомендации ОДД</div>
+                            <ul>
+                              {m.structured.recommendations.map((item, i) => (
+                                <li key={i}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {m.sources && m.sources.length > 0 && (
+                      <div className='ai-sources'>
+                        <div className='ai-sources-label'>Источники:</div>
+                        {m.sources.map((src, sIdx) => (
+                          <div key={`${src.document_id}-${src.chunk_index}-${sIdx}`} className='ai-source-chip'>
+                            <div className='ai-source-head'>
+                              <span>
+                                {src.source_type === 'gost' ? '📘' : '📄'} <strong>{src.title}</strong> · стр.{' '}
+                                {src.page_num} ({Math.round(src.score * 100)}%)
+                              </span>
+                              {src.road_id && (
+                                <button
+                                  type='button'
+                                  className='ai-jump-btn'
+                                  onClick={() => src.road_id && handleJumpToRoad(src.road_id)}
+                                >
+                                  На карту →
+                                </button>
+                              )}
+                            </div>
+                            <div className='ai-source-snippet'>«{src.content}…»</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-              )}
+                )
+              })}
+
               <div ref={bottomRef} />
             </div>
 

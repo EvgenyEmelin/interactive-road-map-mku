@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi.responses import StreamingResponse
 
 from shared.auth import RequireAdmin, RequireEditor
 
@@ -56,3 +57,19 @@ async def chat_with_assistant(
 @router.delete("/chat/{session_id}")
 async def reset_chat_session(session_id: str, service: ServiceDep) -> dict:
     return service.reset_session(session_id)
+
+@router.post("/chat/stream")
+async def chat_with_assistant_stream(
+    payload: ChatRequest,
+    request: Request,
+    service: ServiceDep,
+) -> StreamingResponse:
+    return StreamingResponse(
+        service.chat_stream(payload, auth_header=request.headers.get("Authorization")),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

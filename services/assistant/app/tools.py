@@ -1,14 +1,16 @@
 import asyncio
 import json
 import os
-from contextvars import ContextVar
 from dataclasses import dataclass
+from typing import Annotated
 
 import httpx
-from langchain_core.tools import tool
+from langchain_core.messages import ToolMessage
+from langchain_core.tools import InjectedToolCallId, tool
+from langgraph.prebuilt import ToolRuntime
+from langgraph.types import Command
 
 from .gigachat_client import embed_texts
-from .models import DocumentChunk
 from .repository import AssistantRepository
 from .schemas import SourceChunk
 
@@ -17,33 +19,40 @@ INFRA_URL = os.getenv("INFRASTRUCTURE_SERVICE_URL", "http://infrastructure:8000"
 
 
 @dataclass
-class AgentRequestContext:
+class AgentContext:
     repo: AssistantRepository
     auth_header: str | None
-    collected_sources: list[SourceChunk]
-
-
-request_ctx_var: ContextVar[AgentRequestContext] = ContextVar("request_ctx_var")
 
 
 @tool
-async def search_gost_and_docs(query: str, road_id: str | None = None) -> str:
+async def search_gost_and_docs(
+    query: str,
+    runtime: ToolRuntime[AgentContext],
+    tool_call_id: Annotated[str, InjectedToolCallId],
+    road_id: str | None = None,
+) -> Command:
     """Поиск норм в ГОСТах (Р 52289, Р 52766 и др.) и проектной документации улиц (ПОДД).
     Аргумент query — поисковый запрос, road_id — опциональный ID выбранной на карте дороги."""
-    ctx = request_ctx_var.get()
+    ctx = runtime.context
     query_vec = (await embed_texts([query], is_query=True))[0]
     rows = await ctx.repo.search_similar_chunks(query_vec=query_vec, road_id=road_id, limit=5)
 
     if not rows:
-        return json.dumps(
+        payload = json.dumps(
             {"found": 0, "message": "Подходящие фрагменты в ГОСТах и ПОДД не найдены."},
             ensure_ascii=False,
         )
+        return Command(
+            update={
+                "messages": [ToolMessage(content=payload, tool_call_id=tool_call_id)],
+            }
+        )
 
+    new_sources: list[SourceChunk] = []
     snippets = []
     for chunk, dist in rows:
         similarity = round(max(0.0, 1.0 - dist), 4)
-        ctx.collected_sources.append(
+        new_sources.append(
             SourceChunk(
                 document_id=chunk.document_id,
                 title=chunk.title,
@@ -63,14 +72,19 @@ async def search_gost_and_docs(query: str, road_id: str | None = None) -> str:
             }
         )
 
-    return json.dumps({"found": len(snippets), "fragments": snippets}, ensure_ascii=False)
+    payload = json.dumps({"found": len(snippets), "fragments": snippets}, ensure_ascii=False)
+    return Command(
+        update={
+            "sources": new_sources,
+            "messages": [ToolMessage(content=payload, tool_call_id=tool_call_id)],
+        }
+    )
 
 
 @tool
-async def get_uds_summary() -> str:
-    """Получить живую сводную статистику по всем дорогам,
-    пешеходным переходам и светофорам на карте."""
-    ctx = request_ctx_var.get()
+async def get_uds_summary(runtime: ToolRuntime[AgentContext]) -> str:
+    """Получить живую сводную статистику по всем дорогам, пешеходным переходам и светофорам на карте."""
+    ctx = runtime.context
     headers = {"Authorization": ctx.auth_header} if ctx.auth_header else {}
 
     async with httpx.AsyncClient(timeout=15.0) as client:
@@ -110,9 +124,9 @@ async def get_uds_summary() -> str:
 
 
 @tool
-async def search_map_objects(query: str) -> str:
+async def search_map_objects(query: str, runtime: ToolRuntime[AgentContext]) -> str:
     """Найти на карте конкретные улицы, пешеходные переходы или светофоры по названию или адресу."""
-    ctx = request_ctx_var.get()
+    ctx = runtime.context
     headers = {"Authorization": ctx.auth_header} if ctx.auth_header else {}
     q = query.lower().strip()
 

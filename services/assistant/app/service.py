@@ -7,7 +7,8 @@ from shared.db import get_session
 from shared.errors import BadRequest
 
 from .chunker import split_pdf_into_chunks
-from .gigachat_client import clear_session_memory, embed_texts, run_agent_chat
+from .gigachat_client import embed_texts
+from .graph import clear_session_memory, run_agent_graph, stream_agent_graph
 from .models import DocumentChunk
 from .repository import AssistantRepository
 from .schemas import (
@@ -109,7 +110,7 @@ class AssistantService:
         structured: AgentStructuredOutput | None
         sources: list[Any]
 
-        answer, structured, sources = await run_agent_chat(
+        answer, structured, sources = await run_agent_graph(
            session_id=payload.session_id,
            user_query=payload.query,
            road_id=payload.road_id,
@@ -122,8 +123,17 @@ class AssistantService:
         clear_session_memory(session_id)
         return {"status": "cleared", "session_id": session_id}
 
+    def chat_stream(self, payload: ChatRequest, auth_header: str | None):
+        return stream_agent_graph(
+            session_id=payload.session_id,
+            user_query=payload.query,
+            road_id=payload.road_id,
+            repo=self.repo,
+            auth_header=auth_header,
+        )
 
 def get_assistant_service(
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> AssistantService:
     return AssistantService(AssistantRepository(db))
+

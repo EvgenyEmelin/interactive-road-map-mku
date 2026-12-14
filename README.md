@@ -1,16 +1,16 @@
 # 🗺 Road Atlas — микросервисная ГИС-система учёта улично-дорожной сети
 
-[![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688.svg)](https://fastapi.tiangolo.com/)
-[![PostgreSQL+PostGIS](https://img.shields.io/badge/PostgreSQL-PostGIS-316192.svg)](https://postgis.net/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg)](https://www.docker.com/)
-[![LangGraph+GigaChat](https://img.shields.io/badge/AI-LangGraph%20%2B%20GigaChat-purple.svg)](https://github.com/langchain-ai/langgraph)
-[![Ruff](https://img.shields.io/badge/linter-ruff-8c1818.svg)](https://github.com/astral-sh/ruff)
-[![Pytest](https://img.shields.io/badge/testing-pytest-0A9ED2.svg)](https://docs.pytest.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python](https://shields.io)](https://python.org)
+[![FastAPI](https://shields.io)](https://tiangolo.com)
+[![PostgreSQL+PostGIS](https://shields.io)](https://postgis.net)
+[![Docker](https://shields.io)](https://docker.com)
+[![LangGraph+GigaChat](https://shields.io)](https://github.com)
+[![Ruff](https://shields.io)](https://github.com)
+[![Pytest](https://shields.io)](https://pytest.org)
+[![License: MIT](https://shields.io)](LICENSE)
 
-> **Портфолио-проект** для вакансий **Backend Engineer** и **AI / ML Engineer (RAG)**.  
-> Продемонстрированы навыки: проектирование микросервисов на FastAPI, асинхронная работа с PostgreSQL + PostGIS + pgvector, проектирование RBAC (JWT / Argon2), GIS-пространственные запросы, межсервисное взаимодействие (httpx), потоковая передача (SSE), векторный поиск (HNSW, cosine similarity), RAG-пайплайн на LangGraph + GigaChat + FastEmbed, трейсинг в Langfuse, контейнеризация через Docker Compose, работа с `uv workspace`, линтер `ruff`, тесты `pytest`.
+> **Портфолио-проект** для вакансий **Backend Engineer** и **AI / ML Engineer (RAG)**.
+> Продемонстрированы навыки: проектирование микросервисов на FastAPI, асинхронная работа с PostgreSQL + PostGIS + pgvector, проектирование RBAC (JWT / Argon2), GIS-пространственные запросы, межсервисное взаимодействие (`httpx`), потоковая передача (SSE), векторный поиск (HNSW, cosine similarity), RAG-пайплайн на LangGraph + GigaChat + FastEmbed, трейсинг в Langfuse, контейнеризация через Docker Compose, работа с `uv workspace`, линтер `ruff`, тесты `pytest`.
 
 ---
 
@@ -19,50 +19,108 @@
 **Road Atlas** — корпоративная ГИС для инженера по организации дорожного движения (ОДД). Система позволяет вести инвентаризацию улично-дорожной сети (УДС), фиксировать пешеходные переходы и светофорные объекты, хранить проектную документацию (ПОДД) и получать консультации ИИ-ассистента по нормативной базе (ГОСТ Р 52289-2019, ГОСТ Р 52766-2007).
 
 ### Бизнес-задачи, которые решает система
-- Инвентаризация и картографирование УДС: улицы, переходы, светофоры с привязкой к реальным координатам (WGS84 / SRID 4326).
-- Контроль соответствия объектам ГОСТ (автоматическое выявление нарушений: например, нерегулируемый переход ≥ 4 полос без островка безопасности, отсутствие светофора Т.7 у школы, неисправное освещение).
-- Экспорт сводных ведомостей в Excel (`.xlsx`) для отчётности и планирования работ.
-- Хранение PDF-документации (ПОДД, паспорта дорог) в S3-совместимом хранилище MinIO с фоновой индексацией текста в векторную БД.
-- ИИ-агент инженера ОДД: отвечает на вопросы по ГОСТам и документам, считает живую статистику по карте, ищет объекты по названию, ведёт краткосрочную память диалога.
+
+- **Инвентаризация и картографирование УДС:** улицы, переходы, светофоры с привязкой к реальным координатам (WGS84 / SRID 4326).
+- **Контроль соответствия объектов требованиям ГОСТ:** автоматическое выявление нарушений (например, нерегулируемый переход ≥ 4 полос без островка безопасности, отсутствие светофора Т.7 у школы, неисправное освещение).
+- **Экспорт сводных ведомостей** в Excel (`.xlsx`) для отчётности и планирования работ.
+- **Хранение PDF-документации** (ПОДД, паспорта дорог) в S3-совместимом хранилище MinIO с фоновой индексацией текста в векторную БД.
+- **ИИ-агент инженера ОДД:** отвечает на вопросы по ГОСТам и документам, считает живую статистику по карте, ищет объекты по названию, ведёт краткосрочную память диалога.
+
+---
+
+## 📸 Скриншоты интерфейса
+
+> 💡 **Инструкция:** сохраните скриншоты в папку `docs/screenshots/` под указанными ниже именами — они автоматически подтянутся в README. Пока файлов нет, отображаются временные заглушки.
+
+### 1. Главная карта и слои УДС
+
+Интерактивная карта со слоями дорог, переходов, светофоров, панелью инструментов и фильтром нарушений ГОСТ.
+
+![Главная карта Road Atlas](https://placehold.co)
+
+<!-- После добавления файла замените строку выше на:
+![Главная карта Road Atlas](docs/screenshots/01-map.png)
+-->
+
+### 2. Создание и редактирование объектов
+
+Формы добавления дороги, пешеходного перехода или светофора с заполнением атрибутов по ГОСТ и рисованием геометрии на карте.
+
+![Панель создания объектов](https://placehold.co)
+
+<!-- После добавления файла замените строку выше на:
+![Панель создания объектов](docs/screenshots/02-create-panel.png)
+-->
+
+### 3. Карточка объекта и прикреплённые PDF (ПОДД)
+
+Детальная информация о выбранном объекте на карте, статус проверки по ГОСТ и управление документацией в MinIO.
+
+![Детальная карточка объекта](https://placehold.co)
+
+<!-- После добавления файла замените строку выше на:
+![Детальная карточка объекта](docs/screenshots/03-details-panel.png)
+-->
+
+### 4. ИИ-ассистент инженера ОДД (LangGraph + GigaChat)
+
+Модальное окно чата с потоковой передачей ответа (SSE), индикацией вызова инструментов и ссылками на страницы ГОСТ / ПОДД.
+
+![ИИ-ассистент инженера ОДД](https://placehold.co)
+
+<!-- После добавления файла замените строку выше на:
+![ИИ-ассистент инженера ОДД](docs/screenshots/04-assistant.png)
+-->
+
+### 5. Экспорт ведомостей в Excel и авторизация (RBAC)
+
+| Экспорт ведомостей (`.xlsx`) | Экран входа и ролевая модель |
+| :---: | :---: |
+| ![Экспорт Excel](https://placehold.co) | ![Авторизация](https://placehold.co) |
+
+<!-- После добавления файлов замените строку с таблицей выше на:
+
+| ![Экспорт Excel](docs/screenshots/05-export.png) | ![Авторизация](docs/screenshots/06-auth.png) |
+-->
 
 ---
 
 ## 🏗 Архитектура
 
-Система построена по микросервисному принципу. Фронтенд общается с бэкендом через единственную точку входа — **Nginx reverse-proxy**, который маршрутизирует запросы к пяти FastAPI-сервисам. Сервисы `roads`, `infrastructure`, `documents` и `assistant` работают с общей БД `road_atlas` (PostgreSQL-кластер) с разделением на схемы; сервис `auth` хранит пользователей в отдельной БД `auth_db` в том же кластере PostgreSQL.
+Система построена по микросервисному принципу. Фронтенд общается с бэкендом через единую точку входа — **Nginx reverse-proxy**, который маршрутизирует запросы к пяти FastAPI-сервисам. Сервисы `roads`, `infrastructure`, `documents` и `assistant` работают с общей БД `road_atlas` (кластер PostgreSQL) с разделением на схемы; сервис `auth` хранит пользователей в отдельной БД `auth_db` в том же кластере.
 
-### Схема взаимодействия (Mermaid)
+### Схема взаимодействия
 
 ```mermaid
 graph TD
-    Browser([Браузер / SPA React]) -->|localhost:5173| Nginx[Nginx reverse-proxy<br/>порт 80 → SPA + /api/*]
+    Browser(["Браузер / SPA React"]) -->|"localhost:5173"| Nginx["Nginx reverse-proxy<br/>порт 80 → SPA + /api/*"]
 
-    Nginx -->|/api/roads| Roads[roads · FastAPI<br/>контейнер 8000 / внешний 8001]
-    Nginx -->|/api/crosswalks<br/>/api/traffic-lights<br/>/api/export| Infra[infrastructure · FastAPI<br/>контейнер 8000 / внешний 8002]
-    Nginx -->|/api/documents| Documents[documents · FastAPI<br/>контейнер 8000 / внешний 8003]
-    Nginx -->|/api/auth| Auth[auth · FastAPI<br/>контейнер 8000 / внешний 8004]
-    Nginx -->|/api/assistant<br/>(SSE streaming)| Assistant[assistant · FastAPI<br/>контейнер 8000 / внешний 8005]
+    Nginx -->|"/api/roads"| Roads["roads · FastAPI<br/>контейнер 8000 / внешний 8001"]
+    Nginx -->|"/api/crosswalks<br/>/api/traffic-lights<br/>/api/export"| Infra["infrastructure · FastAPI<br/>контейнер 8000 / внешний 8002"]
+    Nginx -->|"/api/documents"| Documents["documents · FastAPI<br/>контейнер 8000 / внешний 8003"]
+    Nginx -->|"/api/auth"| Auth["auth · FastAPI<br/>контейнер 8000 / внешний 8004"]
+    Nginx -->|"/api/assistant<br/>SSE streaming"| Assistant["assistant · FastAPI<br/>контейнер 8000 / внешний 8005"]
 
-    Roads --> PG[(PostgreSQL 16 + PostGIS 3.4<br/>БД road_atlas: схемы roads,<br/>infrastructure, documents,<br/>vector)]
+    Roads --> PG[("PostgreSQL 16 + PostGIS 3.4<br/>БД road_atlas: схемы roads,<br/>infrastructure, documents,<br/>vector")]
     Infra --> PG
     Documents --> PG
     Assistant --> PG
-    Auth --> AuthDB[(PostgreSQL 16<br/>БД auth_db)]
+    Auth --> AuthDB[("PostgreSQL 16<br/>БД auth_db")]
 
-    Documents --> MinIO[(MinIO S3<br/>хранение PDF / консоль 9001)]
-    Assistant -->|RAG поиск| GigaChat[GigaChat API<br/>LLM генерация ответов]
-    Assistant -->|трейсинг| Langfuse[Langfuse<br/>мониторинг LLM-трассировок]
-    Assistant -->|FastEmbed + pgvector| PG
+    Documents --> MinIO[("MinIO S3<br/>хранение PDF / консоль 9001")]
+    Assistant -->|"RAG поиск"| GigaChat["GigaChat API<br/>LLM генерация ответов"]
+    Assistant -->|"трейсинг"| Langfuse["Langfuse<br/>мониторинг LLM-трассировок"]
+    Assistant -->|"FastEmbed + pgvector"| PG
 ```
 
 ### Таблица микросервисов
 
 | Сервис | Контейнер | Порт (внутр. → внешн.) | База / схема | Ответственность | Ключевые технологии |
-|--------|-----------|------------------------|--------------|-----------------|---------------------|
+| :--- | :--- | :--- | :--- | :--- | :--- |
 | `auth` | `ra-auth` | 8000 → 8004 | `auth_db` | Регистрация, вход, JWT access/refresh, хеширование паролей Argon2, RBAC (`viewer` / `editor` / `admin`), управление пользователями | FastAPI, SQLAlchemy async, `pwdlib[argon2]`, `pyjwt`, Alembic |
-| `roads` | `ra-roads` | 8000 → 8001 | `road_atlas`, схема `roads` | Улично-дорожная сеть (LineString), расчёт длины через PostGIS, поиск ближайшей дороги (KNN), межсервисное уведомление инфраструктуры | FastAPI, GeoAlchemy2, PostGIS, `httpx`, `geojson-pydantic`, Alembic |
-| `infrastructure` | `ra-infrastructure` | 8000 → 8002 | `road_atlas`, схема `infrastructure` | Пешеходные переходы и светофоры (Point) с ~40 атрибутами по ГОСТ, автопривязка к ближайшей дороге, генерация сводных ведомостей `.xlsx` | FastAPI, PostGIS, `openpyxl`, `httpx`, Alembic |
-| `documents` | `ra-documents` | 8000 → 8003 | `road_atlas`, схема `documents` | Загрузка / скачивание / удаление PDF в MinIO S3, потоковая отдача файлов, фоновая отправка на индексацию в assistant | FastAPI, MinIO Python SDK, `pypdf`, `httpx`, Alembic |
+| `roads` | `ra-roads` | 8000 → 8001 | `road_atlas`, схема `roads` | Улично-дорожная сеть (`LineString`), расчёт длины через PostGIS, поиск ближайшей дороги (KNN), межсервисное уведомление инфраструктуры | FastAPI, GeoAlchemy2, PostGIS, `httpx`, `geojson-pydantic`, Alembic |
+| `infrastructure` | `ra-infrastructure` | 8000 → 8002 | `road_atlas`, схема `infrastructure` | Пешеходные переходы и светофоры (`Point`) с ~40 атрибутами по ГОСТ, автопривязка к ближайшей дороге, генерация сводных ведомостей `.xlsx` | FastAPI, PostGIS, `openpyxl`, `httpx`, Alembic |
+| `documents` | `ra-documents` | 8000 → 8003 | `road_atlas`, схема `documents` | Загрузка / скачивание / удаление PDF в MinIO S3, потоковая отдача файлов, фоновая отправка на индексацию в `assistant` | FastAPI, MinIO Python SDK, `pypdf`, `httpx`, Alembic |
 | `assistant` | `ra-assistant` | 8000 → 8005 | `road_atlas` + расширение `vector` | RAG-агент на LangGraph + GigaChat: векторный поиск по чанкам (HNSW, cosine), 3 инструмента (`@tool`), Structured Output (Pydantic), SSE-поток ответа, краткосрочная память диалога, Langfuse | FastAPI, `langgraph`, `langchain-gigachat`, `fastembed`, `pgvector`, `pypdf`, Langfuse, Alembic |
 | `shared` | общая библиотека | — | — | Общие настройки (`pydantic-settings`), SQLAlchemy движок и сессии, базовый `Base`, JWT-утилиты (`TokenUser`, `require_roles`), кастомные ошибки, middleware `Request-ID` | `pydantic-settings`, SQLAlchemy, `pyjwt`, `starlette` |
 
@@ -71,7 +129,8 @@ graph TD
 ## 🛠 Технологический стек
 
 **Backend (Python 3.12)**
-- FastAPI, SQLAlchemy 2.0 (async), Pydantic v2, Alembic, asyncpg
+
+- FastAPI, SQLAlchemy 2.0 (async), Pydantic v2, Alembic, `asyncpg`
 - `geoalchemy2`, `shapely`, `geojson-pydantic` — работа с GIS-геометрией
 - `pwdlib[argon2]`, `pyjwt` — аутентификация и авторизация
 - `httpx` — асинхронные межсервисные вызовы
@@ -79,7 +138,8 @@ graph TD
 - `minio` — клиент S3-хранилища
 
 **AI / RAG**
-- `langgraph` — оркестрация агента (StateGraph, conditional edges, ToolNode, InMemorySaver)
+
+- `langgraph` — оркестрация агента (`StateGraph`, conditional edges, `ToolNode`, `InMemorySaver`)
 - `langchain-gigachat` — интеграция с LLM GigaChat (Sber)
 - `fastembed` (`intfloat/multilingual-e5-large`, 1024 dim) — эмбеддинги для векторного поиска
 - `pgvector` + индекс HNSW (`vector_cosine_ops`) — векторное хранилище чанков документов
@@ -87,17 +147,20 @@ graph TD
 - `langfuse` — трейсинг LLM-вызовов и сессий агента
 
 **Database / GIS / Storage**
+
 - PostgreSQL 16 + PostGIS 3.4 (GiST-индексы на геометрии)
 - `pgvector` (HNSW, cosine similarity)
 - MinIO (S3-совместимое файловое хранилище для PDF)
 
 **Frontend**
+
 - React 18, TypeScript, Vite
 - MapLibre GL JS + `terra-draw` (рисование линий и точек на карте)
 - Zustand (глобальное состояние)
 - Nginx (reverse-proxy, SPA fallback, маршрутизация `/api/*` к микросервисам)
 
 **DevOps**
+
 - Docker, Docker Compose, `uv workspace` (управление зависимостями Python)
 - `ruff` (линтер и форматтер), `pytest` + `pytest-asyncio` (юнит и E2E-тесты)
 - `Makefile` (шорткаты для подъёма/остановки сервисов, миграций, логов)
@@ -107,47 +170,51 @@ graph TD
 ## 🗺 Ключевые возможности
 
 ### 1. Интерактивная карта (фронтенд + GIS-бэкенд)
+
 - Слои: улицы (линии), пешеходные переходы (точки), светофоры (точки) с индивидуальной стилистикой и подсветкой выбранного объекта.
-- Рисование и редактирование геометрии через `terra-draw`: полилинии дорог (LineString) и точки объектов (Point).
+- Рисование и редактирование геометрии через `terra-draw`: полилинии дорог (`LineString`) и точки объектов (`Point`).
 - Перелёт карты на найденный объект (`flyTo`).
 - Фильтр «⚠️ Проблемы ГОСТ» — отображение только объектов с выявленными нарушениями норм.
 - Переключение видимости слоёв дорог, переходов и светофоров.
 
 ### 2. Ролевая модель доступа (RBAC)
+
 Три роли на JWT (access + refresh tokens, пароли хешируются Argon2):
+
 - `viewer` — просмотр карты, скачивание PDF.
-- `editor` — создание/редактирование дорог, переходов, светофоров, загрузка PDF.
+- `editor` — создание и редактирование дорог, переходов, светофоров, загрузка PDF.
 - `admin` — полный доступ, управление пользователями и ролями, удаление объектов.
 
 ### 3. Аналитика УДС и экспорт ведомостей в Excel (`.xlsx`)
+
 - Сводные таблицы пешеходных переходов и светофорных объектов с декодированием справочников на русский язык.
-- Столбец «Замечания ГОСТ» с автоматическими флагами нарушений (подсветка в Excel).
+- Столбец «Замечания ГОСТ» с автоматическими флагами нарушений и цветовой подсветкой в Excel.
 - Подгрузка названий улиц через межсервисный вызов к `roads-service`.
 
 ### 4. Файловое хранилище PDF (ПОДД) + индексация
-- Загрузка PDF-к артефакту дороги в MinIO S3 с проверкой расширения и контрольной суммой SHA-256.
+
+- Загрузка PDF к объекту дороги в MinIO S3 с проверкой расширения и контрольной суммой SHA-256.
 - Потоковая отдача файла на скачивание.
-- Фоновая индексация: текст извлекается через `pypdf`, режется на чанки с перекрытием, векторизуется `FastEmbed`, сохраняется в `pgvector` с индексом HNSW для быстрого семантического поиска.
+- Фоновая индексация: текст извлекается через `pypdf`, режется на чанки с перекрытием, векторизуется `FastEmbed` и сохраняется в `pgvector` с индексом HNSW для быстрого семантического поиска.
 
+### 5. ИИ-ассистент инженера ОДД (LangGraph + GigaChat)
 
----
-
-## 📸 Скриншоты интерфейса
-
-![Главная карта Road Atlas](docs/screenshots/01-map.png)
-![Панель создания объектов](docs/screenshots/02-create-panel.png)
-![Детальная карточка объекта](docs/screenshots/03-details-panel.png)
-![ИИ-ассистент инженера ОДД](docs/screenshots/04-assistant.png)
-![Экспорт ведомостей в Excel](docs/screenshots/05-export.png)
-![Экран авторизации и ролей](docs/screenshots/06-auth.png)
-
-> Положите готовые изображения в папку `docs/screenshots/` с указанными именами файлов.
+- **RAG-поиск** по ГОСТам (Р 52289, Р 52766 и др.) и проектной документации (ПОДД) с указанием источника и страницы в ответе.
+- **Инструменты агента (`@tool`)**:
+  - `search_gost_and_docs` — семантический поиск по проиндексированным документам.
+  - `get_uds_summary` — живая статистика по дорогам, переходам и светофорам на карте.
+  - `search_map_objects` — нечёткий поиск улиц, переходов и светофоров по названию или адресу.
+- **Краткосрочная память диалога** через `InMemorySaver` (`thread_id = session_id`).
+- **Structured Output** — ответ агента валидируется по схеме Pydantic (`AgentStructuredOutput` с полями `answer`, `norm_references`, `findings`, `recommendations`).
+- **SSE-поток** (`text/event-stream`) для потоковой подачи ответа в UI с индикаторами статуса инструментов.
+- **Трейсинг в Langfuse** — каждый шаг графа и вызов LLM фиксируются для отладки и мониторинга.
 
 ---
 
 ## 🚀 Быстрый старт (Docker Compose)
 
 ### Требования
+
 - **Docker** ≥ 20.10
 - **Docker Compose** ≥ v2
 - Ключ доступа к **GigaChat API** (обязателен для работы сервиса `assistant`)
@@ -159,7 +226,7 @@ graph TD
 cp .env.example .env
 ```
 
-### 2. Шаблон `.env` (все переменные с values по умолчанию)
+### 2. Шаблон `.env` (все переменные со значениями по умолчанию)
 
 ```env
 # ================================================================
@@ -199,7 +266,7 @@ GIGACHAT_VERIFY_SSL_CERTS=false
 # ================================================================
 LANGFUSE_SECRET_KEY=
 LANGFUSE_PUBLIC_KEY=
-LANGFUSE_BASE_URL=https://us.cloud.langfuse.com
+LANGFUSE_BASE_URL=https://langfuse.com
 ```
 
 > ⚠️ Перед любым деплоем, кроме локальной разработки, обязательно замените `JWT_SECRET`, пароли БД/MinIO и учётные данные администратора.
@@ -220,7 +287,7 @@ docker compose logs -f --tail=200
 ### 4. Учётные данные администратора (по умолчанию)
 
 | Email | Пароль | Роль |
-|-------|--------|------|
+| :--- | :--- | :--- |
 | `admin@roadatlas.local` | `admin12345` | `admin` |
 
 > ⚠️ Только для локальной разработки. Смените пароль после первого входа.
@@ -228,7 +295,7 @@ docker compose logs -f --tail=200
 ### 5. Ссылки после запуска
 
 | Ресурс | URL |
-|--------|-----|
+| :--- | :--- |
 | Веб-приложение (SPA) | `http://localhost:5173` |
 | Swagger — Auth | `http://localhost:8004/docs` |
 | Swagger — Roads | `http://localhost:8001/docs` |
@@ -238,15 +305,6 @@ docker compose logs -f --tail=200
 | MinIO Console | `http://localhost:9001` |
 
 Все бэкенд-сервисы предоставляют интерактивную документацию API по пути `/docs` (Swagger UI) и `/openapi.json`.
-### 5. ИИ-ассистент инженера ОДД (LangGraph + GigaChat)
-- **RAG-поиск** по ГОСТам (Р 52289, Р 52766 и др.) и проектной документации (ПОДД) с указанием источника и страницы в ответе.
-- **Инструменты агента (`@tool`)**:
-  - `search_gost_and_docs` — семантический поиск по проиндексированным документам.
-  - `get_uds_summary` — живая статистика по дорогам, переходам и светофорам на карте.
-  - `search_map_objects` — нечёткий поиск улиц, переходов и светофоров по названию/адресу.
-- **Краткосрочная память диалога** через `InMemorySaver` (thread_id = session_id).
-- **Structured Output** — ответ агента валидируется по схеме Pydantic (`AgentStructuredOutput` с полями `answer`, `norm_references`, `findings`, `recommendations`).
-- **SSE-поток** (`text/event-stream`) для поточной подачи ответа в UI с индикаторами статуса инструментов.
 
 ---
 
@@ -271,7 +329,7 @@ ruff format --check shared services tests
 pytest
 ```
 
-> E2E-тест `tests/test_e2e_smoke.py` проверяет полный сценарий: создание дороги → автопривязка перехода и светофора → загрузка/скачивание PDF → удаление объектов. Для его прохождения нужно поднять стек через `docker compose up`.
+> E2E-тест `tests/test_e2e_smoke.py` проверяет полный сценарий: создание дороги → автопривязка перехода и светофора → загрузка и скачивание PDF → удаление объектов. Для его прохождения нужно поднять стек через `docker compose up`.
 
 ### Frontend
 
@@ -299,7 +357,7 @@ make ps            # статус контейнеров
 
 ## 📁 Структура репозитория
 
-```
+```text
 interactive-road-map-mku/
 ├── docker-compose.yml              # базовый стек: 5 FastAPI-сервисов + Postgres + MinIO
 ├── docker-compose.override.yml     # dev-override: hot-reload, контейнер ruff
@@ -309,6 +367,9 @@ interactive-road-map-mku/
 ├── pyproject.toml                  # uv workspace, dev-зависимости (pytest, ruff)
 ├── pytest.ini                      # настройки pytest
 ├── README.md
+│
+├── docs/
+│   └── screenshots/                # скриншоты интерфейса для README
 │
 ├── shared/                         # общая библиотека (db, settings, auth/JWT, errors, middleware)
 │
@@ -328,9 +389,6 @@ interactive-road-map-mku/
 │   ├── nginx.conf                  # reverse-proxy: /api/* → микросервисы
 │   └── package.json
 │
-├── docs/
-│   └── screenshots/                # скриншоты интерфейса (01-map.png … 06-auth.png)
-│
 └── tests/                          # юнит-тесты и E2E (pytest, conftest, test_e2e_smoke)
 ```
 
@@ -339,10 +397,12 @@ interactive-road-map-mku/
 ## 🗺 Roadmap
 
 ### 🔥 В работе
+
 - [ ] CI-пайплайн на GitHub Actions (`ruff check` + `pytest` при каждом push)
 - [ ] Docker-образы с pinned-версиями и многоэтапной сборкой
 
 ### 📌 Бэклог
+
 - [ ] Слой образовательных организаций в PostGIS с автоопределением радиуса 100–200 м (для проверки близости переходов к школам по ГОСТ)
 - [ ] Слой подсветки проблемных участков на карте и сводный дашборд статистики УДС
 - [ ] Панель администратора: управление ролями пользователей, журнал аудита действий
@@ -354,12 +414,12 @@ interactive-road-map-mku/
 ## 👨‍💻 Для рекрутеров: что реализовано в этом проекте
 
 | Компетенция | Где применено в Road Atlas |
-|-------------|---------------------------|
+| :--- | :--- |
 | **Проектирование микросервисов** | 5 независимых FastAPI-сервисов с разделением по бизнес-доменам, общая библиотека `shared`, Docker Compose оркестрация |
 | **Асинхронный backend (Python)** | SQLAlchemy 2.0 async, `asyncpg`, `httpx` для межсервисных вызовов, SSE-потоки, `asyncio.gather` для параллельных запросов |
-| **PostgreSQL + PostGIS + pgvector** | Схемы БД, GiST-индексы на геометрии, расчёт длины LineString, KNN-поиск ближайшей дороги, векторный поиск HNSW с cosine similarity |
+| **PostgreSQL + PostGIS + pgvector** | Схемы БД, GiST-индексы на геометрии, расчёт длины `LineString`, KNN-поиск ближайшей дороги, векторный поиск HNSW с cosine similarity |
 | **Безопасность и RBAC** | JWT access/refresh, Argon2-хеширование, role-based зависимости (`RequireEditor`, `RequireAdmin`), защита эндпоинтов |
-| **AI / RAG (инженер по ИИ)** | LangGraph StateGraph с conditional edges, `ToolNode`, 3 кастомных `@tool`, RAG через `FastEmbed` + `pgvector`, Structured Output (Pydantic), краткосрочная память диалога (`InMemorySaver`), трейсинг `Langfuse`, интеграция с `GigaChat` |
+| **AI / RAG (инженер по ИИ)** | LangGraph `StateGraph` с conditional edges, `ToolNode`, 3 кастомных `@tool`, RAG через `FastEmbed` + `pgvector`, Structured Output (Pydantic), краткосрочная память диалога (`InMemorySaver`), трейсинг `Langfuse`, интеграция с `GigaChat` |
 | **Генерация отчётов** | `openpyxl` — сводные ведомости в `.xlsx` с декодированием справочников и подсветкой нарушений ГОСТ |
 | **CI/CD и качество кода** | `uv workspace`, `ruff` (линтер + форматтер), `pytest` + `pytest-asyncio`, Alembic-миграции, `Makefile` |
 
@@ -378,4 +438,3 @@ interactive-road-map-mku/
 Сделано с ❤️ для городов России
 
 </div>
-- **Трейсинг в Langfuse** — каждый шаг графа и вызов LLM фиксируются для отладки и мониторинга.

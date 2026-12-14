@@ -37,8 +37,16 @@ export interface AssistantSource {
   score: number
 }
 
+export interface AgentStructuredOutput {
+  answer: string
+  norm_references: string[]
+  findings: string[]
+  recommendations: string[]
+}
+
 export interface AssistantChatResponse {
   answer: string
+  structured?: AgentStructuredOutput | null
   sources: AssistantSource[]
 }
 

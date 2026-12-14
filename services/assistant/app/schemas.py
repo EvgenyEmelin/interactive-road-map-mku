@@ -22,9 +22,13 @@ class AgentStructuredOutput(BaseModel):
         ...,
         description="Основной связный ответ пользователю на русском языке",
     )
-    norm_preferences: list[str] = Field(
+    norm_references: list[str] = Field(
         default_factory=list,
         description="Ссылки на пункты ГОСТ, ОДМ, СП или ПОДД, если применимо (например: 'ГОСТ Р 52289-2019, п. 7.3.8, стр. 59')",
+    )
+    findings: list[str] = Field(
+        default_factory=list,
+        description="Ключевые факты, выявленные несоответствия или цифры с карты (если применимо)",
     )
     recommendations: list[str] = Field(
         default_factory=list,

@@ -1118,3 +1118,37 @@ button.export-menu-item:hover:not(:disabled) .export-menu-icon {
   border-radius: 8px;
   background: #ffffff;
 }
+
+.ai-structured {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-struct-block {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.ai-struct-rec {
+  border-left-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.ai-struct-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ai-struct-block ul {
+  margin: 0;
+  padding-left: 16px;
+}

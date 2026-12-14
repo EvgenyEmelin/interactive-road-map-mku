@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type AssistantSource, type IndexedDocumentInfo } from '../api/client'
+import { api, type AgentStructuredOutput, type AssistantSource, type IndexedDocumentInfo } from '../api/client'
 import { useAppStore } from '../store'
 
 interface Props {
@@ -11,6 +11,7 @@ interface ChatMessage {
   role: 'user' | 'assistant'
   text: string
   sources?: AssistantSource[]
+  structured?: AgentStructuredOutput | null
 }
 
 const SAMPLE_QUESTIONS = [
@@ -109,6 +110,7 @@ export default function AssistantModal({ onClose }: Props) {
           id: `a-${Date.now()}`,
           role: 'assistant',
           text: res.answer,
+          structured: res.structured,
           sources: res.sources,
         },
       ])
@@ -226,6 +228,41 @@ export default function AssistantModal({ onClose }: Props) {
               {messages.map(m => (
                 <div key={m.id} className={m.role === 'user' ? 'ai-msg ai-msg-user' : 'ai-msg ai-msg-bot'}>
                   <div className='ai-msg-text'>{m.text}</div>
+
+                  {m.structured && (
+                    <div className='ai-structured'>
+                      {(m.structured.norm_references ?? []).length > 0 && (
+                        <div className='ai-struct-block'>
+                          <div className='ai-struct-title'>⚖️ Нормативная база</div>
+                          <ul>
+                            {m.structured.norm_references.map((item, i) => (
+                              <li key={i}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {(m.structured.findings ?? []).length > 0 && (
+                        <div className='ai-struct-block'>
+                          <div className='ai-struct-title'>📊 Ключевые факты</div>
+                          <ul>
+                            {m.structured.findings.map((item, i) => (
+                              <li key={i}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {(m.structured.recommendations ?? []).length > 0 && (
+                        <div className='ai-struct-block ai-struct-rec'>
+                          <div className='ai-struct-title'>✅ Рекомендации ОДД</div>
+                          <ul>
+                            {m.structured.recommendations.map((item, i) => (
+                              <li key={i}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {m.sources && m.sources.length > 0 && (
                     <div className='ai-sources'>

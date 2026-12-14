@@ -29,7 +29,7 @@
 
 ## 🏗 Архитектура
 
-Система построена по микросервисному принципу. Фронтенд общается с бэкендом через единственную точку входа — **Nginx reverse-proxy**, который маршрутизирует запросы к пяти FastAPI-сервисам. Все сервисы используют общую кластеризованную PostgreSQL с разделением на схемы.
+Система построена по микросервисному принципу. Фронтенд общается с бэкендом через единственную точку входа — **Nginx reverse-proxy**, который маршрутизирует запросы к пяти FastAPI-сервисам. Сервисы `roads`, `infrastructure`, `documents` и `assistant` работают с общей БД `road_atlas` (PostgreSQL-кластер) с разделением на схемы; сервис `auth` хранит пользователей в отдельной БД `auth_db` в том же кластере PostgreSQL.
 
 ### Схема взаимодействия (Mermaid)
 
@@ -43,11 +43,11 @@ graph TD
     Nginx -->|/api/auth| Auth[auth · FastAPI<br/>контейнер 8000 / внешний 8004]
     Nginx -->|/api/assistant<br/>(SSE streaming)| Assistant[assistant · FastAPI<br/>контейнер 8000 / внешний 8005]
 
-    Roads --> PG[(PostgreSQL 16 + PostGIS 3.4<br/>схема: roads)]
+    Roads --> PG[(PostgreSQL 16 + PostGIS 3.4<br/>БД road_atlas: схемы roads,<br/>infrastructure, documents,<br/>vector)]
     Infra --> PG
     Documents --> PG
     Assistant --> PG
-    Auth --> PG[auth_db]
+    Auth --> AuthDB[(PostgreSQL 16<br/>БД auth_db)]
 
     Documents --> MinIO[(MinIO S3<br/>хранение PDF / консоль 9001)]
     Assistant -->|RAG поиск| GigaChat[GigaChat API<br/>LLM генерация ответов]
@@ -129,33 +129,19 @@ graph TD
 - Потоковая отдача файла на скачивание.
 - Фоновая индексация: текст извлекается через `pypdf`, режется на чанки с перекрытием, векторизуется `FastEmbed`, сохраняется в `pgvector` с индексом HNSW для быстрого семантического поиска.
 
-### 5. ИИ-ассистент инженера ОДД (LangGraph + GigaChat)
-- **RAG-поиск** по ГОСТам (Р 52289, Р 52766 и др.) и проектной документации (ПОДД) с указанием источника и страницы в ответе.
-- **Инструменты агента (`@tool`)**:
-  - `search_gost_and_docs` — семантический поиск по проиндексированным документам.
-  - `get_uds_summary` — живая статистика по дорогам, переходам и светофорам на карте.
-  - `search_map_objects` — нечёткий поиск улиц, переходов и светофоров по названию/адресу.
-- **Краткосрочная память диалога** через `InMemorySaver` (thread_id = session_id).
-- **Structured Output** — ответ агента валидируется по схеме Pydantic (`AgentStructuredOutput` с полями `answer`, `norm_references`, `findings`, `recommendations`).
-- **SSE-поток** (`text/event-stream`) для поточной подачи ответа в UI с индикаторами статуса инструментов.
-- **Трейсинг в Langfuse** — каждый шаг графа и вызов LLM фиксируются для отладки и мониторинга.
 
 ---
 
 ## 📸 Скриншоты интерфейса
 
-Ниже зарезервированы места под скриншоты. Положите готовые изображения в папку `docs/screenshots/` и обновите имена файлов при необходимости.
+![Главная карта Road Atlas](docs/screenshots/01-map.png)
+![Панель создания объектов](docs/screenshots/02-create-panel.png)
+![Детальная карточка объекта](docs/screenshots/03-details-panel.png)
+![ИИ-ассистент инженера ОДД](docs/screenshots/04-assistant.png)
+![Экспорт ведомостей в Excel](docs/screenshots/05-export.png)
+![Экран авторизации и ролей](docs/screenshots/06-auth.png)
 
-| Экран | Описание | Заглушка |
-|-------|----------|----------|
-| Главная карта | Интерактивная карта со слоями дорог, переходов, светофоров и панелью инструментов | `![Карта Road Atlas](docs/screenshots/01-map.png)` |
-| Панель создания объектов | Формы добавления дороги / перехода / светофора с атрибутами по ГОСТ | `![Создание объекта](docs/screenshots/02-create-panel.png)` |
-| Детальная карточка объекта | Информация о выбранном объекте на карте | `![Детали объекта](docs/screenshots/03-details-panel.png)` |
-| ИИ-ассистент | Модальное окно чата с инженера ОДД (потоковый ответ, источники) | `![ИИ-ассистент](docs/screenshots/04-assistant.png)` |
-| Экспорт в Excel | Диалог выгрузки ведомостей переходов и светофоров | `![Экспорт Excel](docs/screenshots/05-export.png)` |
-| Экран авторизации | Вход / регистрация с ролями пользователя | `![Авторизация](docs/screenshots/06-auth.png)` |
-
-> 💡 **Примечание:** скриншоты пока не прикреплены — добавьте файлы в `docs/screenshots/` и проверьте пути выше.
+> Положите готовые изображения в папку `docs/screenshots/` с указанными именами файлов.
 
 ---
 
@@ -252,6 +238,15 @@ docker compose logs -f --tail=200
 | MinIO Console | `http://localhost:9001` |
 
 Все бэкенд-сервисы предоставляют интерактивную документацию API по пути `/docs` (Swagger UI) и `/openapi.json`.
+### 5. ИИ-ассистент инженера ОДД (LangGraph + GigaChat)
+- **RAG-поиск** по ГОСТам (Р 52289, Р 52766 и др.) и проектной документации (ПОДД) с указанием источника и страницы в ответе.
+- **Инструменты агента (`@tool`)**:
+  - `search_gost_and_docs` — семантический поиск по проиндексированным документам.
+  - `get_uds_summary` — живая статистика по дорогам, переходам и светофорам на карте.
+  - `search_map_objects` — нечёткий поиск улиц, переходов и светофоров по названию/адресу.
+- **Краткосрочная память диалога** через `InMemorySaver` (thread_id = session_id).
+- **Structured Output** — ответ агента валидируется по схеме Pydantic (`AgentStructuredOutput` с полями `answer`, `norm_references`, `findings`, `recommendations`).
+- **SSE-поток** (`text/event-stream`) для поточной подачи ответа в UI с индикаторами статуса инструментов.
 
 ---
 
@@ -333,6 +328,9 @@ interactive-road-map-mku/
 │   ├── nginx.conf                  # reverse-proxy: /api/* → микросервисы
 │   └── package.json
 │
+├── docs/
+│   └── screenshots/                # скриншоты интерфейса (01-map.png … 06-auth.png)
+│
 └── tests/                          # юнит-тесты и E2E (pytest, conftest, test_e2e_smoke)
 ```
 
@@ -380,3 +378,4 @@ interactive-road-map-mku/
 Сделано с ❤️ для городов России
 
 </div>
+- **Трейсинг в Langfuse** — каждый шаг графа и вызов LLM фиксируются для отладки и мониторинга.

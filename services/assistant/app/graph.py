@@ -1,12 +1,15 @@
 import json
 import logging
 import operator
+import os
 from collections.abc import AsyncIterator
 from functools import lru_cache
 from typing import Annotated, Literal
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
 from langchain_gigachat import GigaChat as LangChainGigaChat
+from langfuse import get_client
+from langfuse.langchain import CallbackHandler
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
@@ -40,11 +43,11 @@ TOOL_STATUS_LABELS = {
 
 
 def _merge_sources(left: list[SourceChunk], right: list[SourceChunk]) -> list[SourceChunk]:
-    """Объединяет источники без дубликатов по (document_id, chunk_index)."""
+    """Сбрасывает источники при пустом right (новый ход) и объединяет без дубликатов."""
     if not right:
-        return left
-    seen = {(s.document_id, s.chunk_index) for s in left}
-    merged = list(left)
+        return []
+    seen = {(s.document_id, s.chunk_index) for s in (left or [])}
+    merged = list(left or [])
     for item in right:
         key = (item.document_id, item.chunk_index)
         if key not in seen:
@@ -170,17 +173,32 @@ async def run_agent_graph(
     graph = get_compiled_graph()
     ctx = AgentContext(repo=repo, auth_header=auth_header)
 
-    # Важно: перед новым ходом диалога обнуляем sources текущего хода,
-    # чтобы источники от старых вопросов не приклеивались к новому ответу
-    result = await graph.ainvoke(
-        {
-            "messages": [HumanMessage(content=user_content)],
-            "sources": [],
-            "structured_response": None,
-        },
-        config={"configurable": {"thread_id": session_id}},
-        context=ctx,
-    )
+    callbacks = []
+    langfuse_enabled = bool(os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY"))
+    if langfuse_enabled:
+        callbacks.append(CallbackHandler())
+
+    try:
+        result = await graph.ainvoke(
+            {
+                "messages": [HumanMessage(content=user_content)],
+                "sources": [],
+                "structured_response": None,
+            },
+            config={
+                "configurable": {"thread_id": session_id},
+                "callbacks": callbacks,
+                "metadata": {
+                    "langfuse_session_id": session_id,
+                    "langfuse_tags": ["road-atlas", "odd-assistant"],
+                    **({"road_id": road_id} if road_id else {}),
+                },
+            },
+            context=ctx,
+        )
+    finally:
+        if langfuse_enabled:
+            get_client().flush()
 
     structured: AgentStructuredOutput | None = result.get("structured_response")
     sources: list[SourceChunk] = result.get("sources") or []

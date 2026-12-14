@@ -9,6 +9,7 @@ dependencies = [
     "infrastructure-service",
     "roads-service",
     "assistant-service",
+    "langfuse>=5.3.0",
 ]
 
 [dependency-groups]

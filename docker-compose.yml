@@ -108,6 +108,9 @@ services:
       GIGACHAT_SCOPE: ${GIGACHAT_SCOPE:-GIGACHAT_API_PERS}
       GIGACHAT_VERIFY_SSL_CERTS: ${GIGACHAT_VERIFY_SSL_CERTS:-false}
       FASTEMBED_CACHE_PATH: /tmp/fastembed_cache
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://langfuse.com}
     volumes: ['assistant_cache:/tmp/fastembed_cache']
     ports: ['8005:8000']
     depends_on:

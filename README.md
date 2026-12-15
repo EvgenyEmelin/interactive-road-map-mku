@@ -1,13 +1,15 @@
 # 🗺 Road Atlas — микросервисная ГИС-система учёта улично-дорожной сети
 
-[![Python](https://shields.io)](https://python.org)
-[![FastAPI](https://shields.io)](https://tiangolo.com)
-[![PostgreSQL+PostGIS](https://shields.io)](https://postgis.net)
-[![Docker](https://shields.io)](https://docker.com)
-[![LangGraph+GigaChat](https://shields.io)](https://github.com)
-[![Ruff](https://shields.io)](https://github.com)
-[![Pytest](https://shields.io)](https://pytest.org)
-[![License: MIT](https://shields.io)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![PostgreSQL+PostGIS](https://img.shields.io/badge/PostgreSQL-16%20%2B%20PostGIS%203.4-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://postgis.net)
+[![pgvector](https://img.shields.io/badge/pgvector-HNSW%20cosine-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://github.com/pgvector/pgvector)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docker.com)
+[![LangGraph](https://img.shields.io/badge/LangGraph-Agent-1C3C3C?style=flat-square&logo=langchain&logoColor=white)](https://langchain-ai.github.io/langgraph/)
+[![GigaChat](https://img.shields.io/badge/GigaChat-LLM-21A038?style=flat-square)](https://developers.sber.ru/gigachat)
+[![Ruff](https://img.shields.io/badge/Ruff-lint%20%2B%20format-D7FF64?style=flat-square&logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
+[![Pytest](https://img.shields.io/badge/Pytest-tests-0A9EDC?style=flat-square&logo=pytest&logoColor=white)](https://pytest.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
 > **Портфолио-проект** для вакансий **Backend Engineer** и **AI / ML Engineer (RAG)**.
 > Продемонстрированы навыки: проектирование микросервисов на FastAPI, асинхронная работа с PostgreSQL + PostGIS + pgvector, проектирование RBAC (JWT / Argon2), GIS-пространственные запросы, межсервисное взаимодействие (`httpx`), потоковая передача (SSE), векторный поиск (HNSW, cosine similarity), RAG-пайплайн на LangGraph + GigaChat + FastEmbed, трейсинг в Langfuse, контейнеризация через Docker Compose, работа с `uv workspace`, линтер `ruff`, тесты `pytest`.

@@ -58,7 +58,7 @@
 
 | Экспорт ведомостей (`.xlsx`) | Экран входа и ролевая модель |
 | :---: | :---: |
-| ![Экспорт Excel](docs/screenshots/05-export.png) | ![Авторизация](docs/screenshots/06-auth.png) |
+| ![Экспорт Excel](docs/screenshots/04-export.png) | ![Авторизация](docs/screenshots/06-auth.png) |
 
 ---
 

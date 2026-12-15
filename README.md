@@ -30,8 +30,6 @@
 
 ## 📸 Скриншоты интерфейса
 
-> 💡 **Инструкция:** сохраните скриншоты в папку `docs/screenshots/` под указанными ниже именами — они автоматически подтянутся в README. Пока файлов нет, отображаются временные заглушки.
-
 ### 1. Главная карта и слои УДС
 
 Интерактивная карта со слоями дорог, переходов, светофоров, панелью инструментов и фильтром нарушений ГОСТ.
@@ -39,12 +37,8 @@
 <<<<<<< HEAD
 ![Главная карта Road Atlas](https://placehold.co)
 =======
-![Главная карта Road Atlas](https://placehold.co/1200x650/1e293b/94a3b8?text=01-map.png+%7C+%D0%93%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F+%D0%BA%D0%B0%D1%80%D1%82%D0%B0+Road+Atlas)
->>>>>>> 9220dff (docs(readme): Update README.md)
-
-<!-- После добавления файла замените строку выше на:
 ![Главная карта Road Atlas](docs/screenshots/01-map.png)
--->
+>>>>>>> 9220dff (docs(readme): Update README.md)
 
 ### 2. Создание и редактирование объектов
 
@@ -53,12 +47,8 @@
 <<<<<<< HEAD
 ![Панель создания объектов](https://placehold.co)
 =======
-![Панель создания объектов](https://placehold.co/1200x650/1e293b/94a3b8?text=02-create-panel.png+%7C+%D0%9F%D0%B0%D0%BD%D0%B5%D0%BB%D1%8C+%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D1%8F+%D0%BE%D0%B1%D1%8A%D0%B5%D0%BA%D1%82%D0%BE%D0%B2)
->>>>>>> 9220dff (docs(readme): Update README.md)
-
-<!-- После добавления файла замените строку выше на:
 ![Панель создания объектов](docs/screenshots/02-create-panel.png)
--->
+>>>>>>> 9220dff (docs(readme): Update README.md)
 
 ### 3. Карточка объекта и прикреплённые PDF (ПОДД)
 
@@ -67,12 +57,8 @@
 <<<<<<< HEAD
 ![Детальная карточка объекта](https://placehold.co)
 =======
-![Детальная карточка объекта](https://placehold.co/1200x650/1e293b/94a3b8?text=03-details-panel.png+%7C+%D0%94%D0%B5%D1%82%D0%B0%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F+%D0%BA%D0%B0%D1%80%D1%82%D0%BE%D1%87%D0%BA%D0%B0+%D0%BE%D0%B1%D1%8A%D0%B5%D0%BA%D1%82%D0%B0)
->>>>>>> 9220dff (docs(readme): Update README.md)
-
-<!-- После добавления файла замените строку выше на:
 ![Детальная карточка объекта](docs/screenshots/03-details-panel.png)
--->
+>>>>>>> 9220dff (docs(readme): Update README.md)
 
 ### 4. ИИ-ассистент инженера ОДД (LangGraph + GigaChat)
 
@@ -81,12 +67,8 @@
 <<<<<<< HEAD
 ![ИИ-ассистент инженера ОДД](https://placehold.co)
 =======
-![ИИ-ассистент инженера ОДД](https://placehold.co/1200x650/1e293b/94a3b8?text=04-assistant.png+%7C+%D0%98%D0%98-%D0%B0%D1%81%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BD%D1%82+%D0%B8%D0%BD%D0%B6%D0%B5%D0%BD%D0%B5%D1%80%D0%B0+%D0%9E%D0%94%D0%94)
->>>>>>> 9220dff (docs(readme): Update README.md)
-
-<!-- После добавления файла замените строку выше на:
 ![ИИ-ассистент инженера ОДД](docs/screenshots/04-assistant.png)
--->
+>>>>>>> 9220dff (docs(readme): Update README.md)
 
 ### 5. Экспорт ведомостей в Excel и авторизация (RBAC)
 

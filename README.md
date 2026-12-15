@@ -34,56 +34,31 @@
 
 Интерактивная карта со слоями дорог, переходов, светофоров, панелью инструментов и фильтром нарушений ГОСТ.
 
-<<<<<<< HEAD
-![Главная карта Road Atlas](https://placehold.co)
-=======
 ![Главная карта Road Atlas](docs/screenshots/01-map.png)
->>>>>>> 9220dff (docs(readme): Update README.md)
 
 ### 2. Создание и редактирование объектов
 
 Формы добавления дороги, пешеходного перехода или светофора с заполнением атрибутов по ГОСТ и рисованием геометрии на карте.
 
-<<<<<<< HEAD
-![Панель создания объектов](https://placehold.co)
-=======
 ![Панель создания объектов](docs/screenshots/02-create-panel.png)
->>>>>>> 9220dff (docs(readme): Update README.md)
 
 ### 3. Карточка объекта и прикреплённые PDF (ПОДД)
 
 Детальная информация о выбранном объекте на карте, статус проверки по ГОСТ и управление документацией в MinIO.
 
-<<<<<<< HEAD
-![Детальная карточка объекта](https://placehold.co)
-=======
 ![Детальная карточка объекта](docs/screenshots/03-details-panel.png)
->>>>>>> 9220dff (docs(readme): Update README.md)
 
 ### 4. ИИ-ассистент инженера ОДД (LangGraph + GigaChat)
 
 Модальное окно чата с потоковой передачей ответа (SSE), индикацией вызова инструментов и ссылками на страницы ГОСТ / ПОДД.
 
-<<<<<<< HEAD
-![ИИ-ассистент инженера ОДД](https://placehold.co)
-=======
 ![ИИ-ассистент инженера ОДД](docs/screenshots/04-assistant.png)
->>>>>>> 9220dff (docs(readme): Update README.md)
 
 ### 5. Экспорт ведомостей в Excel и авторизация (RBAC)
 
 | Экспорт ведомостей (`.xlsx`) | Экран входа и ролевая модель |
 | :---: | :---: |
-<<<<<<< HEAD
-| ![Экспорт Excel](https://placehold.co) | ![Авторизация](https://placehold.co) |
-=======
-| ![Экспорт Excel](https://placehold.co/600x400/1e293b/94a3b8?text=05-export.png+%7C+%D0%AD%D0%BA%D1%81%D0%BF%D0%BE%D1%80%D1%82+Excel) | ![Авторизация](https://placehold.co/600x400/1e293b/94a3b8?text=06-auth.png+%7C+%D0%90%D0%B2%D1%82%D0%BE%D1%80%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F) |
->>>>>>> 9220dff (docs(readme): Update README.md)
-
-<!-- После добавления файлов замените строку с таблицей выше на:
-
 | ![Экспорт Excel](docs/screenshots/05-export.png) | ![Авторизация](docs/screenshots/06-auth.png) |
--->
 
 ---
 
